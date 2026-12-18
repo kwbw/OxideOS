@@ -2,7 +2,7 @@
 
 [![Windows](https://github.com/kwbw/OxideOS/actions/workflows/windows.yml/badge.svg)](https://github.com/kwbw/OxideOS/actions/workflows/windows.yml)
 
-Aplicaciones en Rust para Windows 11 con los temas Crystal y Carbon. Conserva Explorer y el menú Inicio de Windows. Incluye Files, Photos, Writer, Browser, Monitor y un lanzador de pruebas con Dock opcional. El paquete se ejecuta sin instalar. El [generador de medios](tools/MEDIA.md) está en fase experimental.
+Aplicaciones en Rust para Windows 11 con temas claro y oscuro de estilo Windows 11. Conserva Explorer y el menú Inicio de Windows. Incluye Files, Photos, Writer, Browser, Monitor y un lanzador de pruebas con Dock opcional. El paquete se ejecuta sin instalar. El [generador de medios](tools/MEDIA.md) está en fase experimental.
 
 ## Progreso hacia OxideOS 1.0 · 60 %
 
@@ -24,9 +24,11 @@ La meta es una edición personalizada de Windows que se pueda construir, instala
 
 ## Capturas de la VM
 
+Las aplicaciones mantienen los iconos de Oxide y usan controles más parecidos a los del Explorador, Fotos, Word, Edge y el Administrador de tareas. Writer admite DOCX básicos. Browser usa WebView2 como motor web.
+
 ![Escritorio de la VM con el fondo Crystal, los accesos directos y el Dock](docs/previews/desktop.jpg)
 
-La barra nativa sigue visible. La VM de GitHub usa Windows Server 2025 a 1024 × 768. La resolución y la distribución de accesos dependen de la sesión. Las ventanas de prueba usan imágenes y documentos sintéticos. La carga de CPU de Monitor corresponde a varias aplicaciones iniciadas simultáneamente durante las capturas.
+Al abrir Crystal Dock se oculta temporalmente la barra principal. Vuelve a aparecer al salir. La VM de GitHub usa Windows Server 2025 a 1024 × 768. La resolución y la distribución de accesos dependen de la sesión. Las ventanas de prueba usan imágenes y documentos sintéticos. La carga de CPU de Monitor corresponde a varias aplicaciones iniciadas simultáneamente durante las capturas.
 
 | Dock claro | Dock oscuro |
 | --- | --- |
@@ -38,7 +40,7 @@ La barra nativa sigue visible. La VM de GitHub usa Windows Server 2025 a 1024 ×
 | **Browser** | **Monitor** |
 | ![Browser](docs/previews/browser.jpg) | ![Monitor](docs/previews/dark-monitor.png) |
 
-[Pruebas y capturas de las ventanas en la VM](https://github.com/kwbw/OxideOS/actions/runs/50383787179)
+[Pruebas y capturas de las ventanas en la VM](https://github.com/kwbw/OxideOS/actions/runs/50385487283)
 
 ## Descarga para Windows x64
 
@@ -64,11 +66,11 @@ En **Ajustes** puedes guardar el tema claro u oscuro y la escala de la interfaz.
 
 [Pruebas visuales en la VM](https://github.com/kwbw/OxideOS/actions/runs/50308794766) · [Instalación por usuario y recuperación](tools/PACKAGES.md)
 
-**Oxide Monitor** muestra CPU y memoria física con hasta 60 muestras, y procesos filtrables por nombre o PID. La CPU de cada proceso se calcula respecto al tiempo total del sistema entre muestras. RAM por proceso indica su conjunto de trabajo y puede incluir páginas compartidas. Un guion indica que falta una muestra o permiso. Pausar detiene el muestreo. Al reanudar se calcula una nueva referencia de CPU.
+**Oxide Monitor** separa Procesos y Rendimiento. Muestra CPU y memoria física con hasta 60 muestras, y procesos filtrables por nombre o PID. La CPU de cada proceso se calcula respecto al tiempo total del sistema entre muestras. RAM por proceso indica su conjunto de trabajo y puede incluir páginas compartidas. Un guion indica que falta una muestra o permiso. Pausar detiene el muestreo. Al reanudar se calcula una nueva referencia de CPU.
 
 Desde **Inicio → Ajustes**, selecciona Normal (1 segundo) o Ahorro (4 segundos) y vuelve a abrir Monitor y la barra. En [la VM de Windows](https://github.com/kwbw/OxideOS/actions/runs/50312824808) Monitor completó 8 consultas en modo Normal y 2 en Ahorro durante los primeros 7,5 segundos. Esto mide la frecuencia de consulta. El ahorro de batería y CPU del sistema sigue sin cuantificarse.
 
-Pulsa **Crystal Dock** o ejecuta `oxide-start.exe --dock`. Es una ventana flotante con transparencia y bordes redondeados sobre la barra nativa. El hexágono solicita Inicio de Windows y la lupa abre la búsqueda. Usa Mayús + clic para abrir otra instancia. La flecha muestra ventanas y el reloj abre avisos y opciones. Marca **Opaco** para aumentar el contraste. Pulsa **Salir** para cerrarlo. No se configura el inicio automático. La transparencia afecta a toda la ventana. El desenfoque de fondo del concepto sigue pendiente.
+Pulsa **Crystal Dock** o ejecuta `oxide-start.exe --dock`. El Dock usa una ventana flotante de 594 × 50 puntos con transparencia y bordes redondeados. Un proceso de recuperación espera su cierre para restaurar la barra principal. Para ver ambas barras usa `oxide-start.exe --companion`. El hexágono solicita Inicio de Windows y la lupa abre la búsqueda. Usa Mayús + clic para abrir otra instancia. La flecha muestra ventanas y el reloj abre avisos y opciones. Marca **Opaco** para aumentar el contraste. Pulsa **Salir** para cerrarlo. No se configura el inicio automático. La transparencia afecta a toda la ventana. El desenfoque de fondo del concepto sigue pendiente.
 
 Para agregar Photos a **Abrir con** dentro de la VM, ejecuta desde el repositorio `.\tools\Oxide-OpenWith.ps1 -Action Register -Package C:\OxideBundle` indicando el directorio del paquete verificado. Antes de moverlo, usa `-Action Remove` con la misma ruta. No se establece como aplicación predeterminada. [Inventario y protocolo de medición](tools/BASELINE.md).
 
@@ -100,7 +102,7 @@ Explorador con confirmación de cambios. Abre una carpeta mediante el selector, 
 | Desplazar una foto ampliada | Arrastrar la imagen |
 | Ajustar a la ventana | Doble clic, tecla 0 o botón Ajustar |
 | Girar la vista sin modificar el archivo | R, Mayús + R o las dos flechas de giro |
-| Exportar la imagen girada | Ctrl + S o botón PNG, eligiendo un archivo nuevo |
+| Exportar la imagen girada | Ctrl + S o botón Guardar PNG, eligiendo un archivo nuevo |
 | Alternar pantalla completa | F11, Esc para salir |
 | Volver a leer la imagen y su carpeta | F5 |
 | Ver al 100 % | Tecla 1 o pulsar el indicador de zoom |

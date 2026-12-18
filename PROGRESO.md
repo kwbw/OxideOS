@@ -23,10 +23,11 @@ El porcentaje es una estimación del alcance entregado. Cada punto vale un punto
 | Crystal Dock | +2 por forma flotante y transparencia opcional | 59 % | [Comprobaciones de la región y opacidad con Win32](https://github.com/kwbw/OxideOS/actions/runs/50382225038) |
 | Escritorio Crystal | +1 por accesos directos opcionales y reversibles | 60 % | [Creación en el escritorio de la VM, retirada y conflictos en otra VM](https://github.com/kwbw/OxideOS/actions/runs/50383064578) |
 | Galería Crystal y nueva pestaña | +0 por correcciones y evidencias visuales | 60 % | [31 pruebas, ventanas y escritorio en VM](https://github.com/kwbw/OxideOS/actions/runs/50383787179) · [Galería](README.md#capturas-de-la-vm) |
+| Interfaces de Windows y Dock compacto | +0 por mejoras visuales y recuperación de la barra en Server 2025. La validación en Windows 11 sigue pendiente | 60 % | [Capturas](https://github.com/kwbw/OxideOS/actions/runs/50385487283) · [Recuperación del Dock](https://github.com/kwbw/OxideOS/actions/runs/50385664567) |
 
 ## Cambio de alcance
 
-La versión Crystal conserva Explorer, el menú Inicio y la barra de Windows. El lanzador de pruebas sigue disponible. Sus cuatro puntos anteriores y los cinco del escritorio alternativo pasan a identidad visual, Dock, accesos y validación en Windows 11. Files, Photos y Monitor ceden un punto cada uno a Oxide Live. Son cambios de criterio. El 62 % histórico y los cortes posteriores usan objetivos distintos.
+Crystal conserva Explorer y el menú Inicio. El Dock oculta la barra principal de Windows durante su ejecución y la restaura al salir. El lanzador de pruebas sigue disponible. Sus cuatro puntos anteriores y los cinco del escritorio alternativo pasan a identidad visual, Dock, accesos y validación en Windows 11. Files, Photos y Monitor ceden un punto cada uno a Oxide Live. Son cambios de criterio. El 62 % histórico y los cortes posteriores usan objetivos distintos.
 
 ## Hitos con su valor en puntos
 
