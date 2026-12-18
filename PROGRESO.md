@@ -11,6 +11,7 @@ El porcentaje es una estimación del alcance entregado. Cada punto vale un punto
 | Photos y Files 0.3.0 | +3 por operaciones de archivos y recuperación, +2 por exportación PNG | 17 % | [Código](https://github.com/kwbw/OxideOS/tree/826261cac686284b84b29268dd59d9a38d243949) · [15 pruebas en Windows y paquete para VM](https://github.com/kwbw/OxideOS/actions/runs/50226275865) |
 | Inicio y Monitor 0.1 | +4 por el lanzador de la suite y +2 por proceso, CPU y memoria | 23 % | [Código](https://github.com/kwbw/OxideOS/tree/0dd545eb239e4e2e542cb4359bdbc41b757d4c08) · [19 pruebas y comprobación de rutas](https://github.com/kwbw/OxideOS/actions/runs/50307507674) |
 | Integración visual y búsqueda | +2 por temas y escala, +2 por búsqueda, +2 por ajustes y +2 por integración visual | 31 % | [21 pruebas y capturas de ventana en VM](https://github.com/kwbw/OxideOS/actions/runs/50308794766) · [Prueba de estructura de medios](https://github.com/kwbw/OxideOS/actions/runs/50308296584) |
+| Barra, Abrir con, referencia y paquetes | +5 por ventanas, +3 por asociaciones, +4 por inventario y medición, +3 por actualización reversible | 46 % | [23 pruebas y ensayo del paquete](https://github.com/kwbw/OxideOS/actions/runs/50309913277) · [Referencia de 15 muestras](https://github.com/kwbw/OxideOS/actions/runs/50310154810) |
 
 ## Hitos con su valor en puntos
 
@@ -38,15 +39,15 @@ El porcentaje es una estimación del alcance entregado. Cada punto vale un punto
 
 ### Escritorio e integración · 20
 
-- [ ] 5 · Barra de tareas y gestión de ventanas.
+- [x] 5 · Barra de tareas y gestión de ventanas.
 - [x] 4 · Inicio y lanzador de aplicaciones.
 - [ ] 3 · Bandeja y notificaciones.
-- [ ] 3 · Asociaciones de archivos opcionales y reversibles.
+- [x] 3 · Asociaciones de archivos opcionales y reversibles.
 - [ ] 5 · Inicio de sesión con escritorio personalizado y retorno comprobado a Explorer.
 
 ### Optimización y recuperación · 15
 
-- [ ] 4 · Inventario de cambios y mediciones reproducibles del sistema base.
+- [x] 4 · Inventario de cambios y mediciones reproducibles del sistema base.
 - [ ] 4 · Perfiles de rendimiento configurables con evidencia de su impacto.
 - [ ] 4 · Registro y reversión de cambios comprobados tras reiniciar.
 - [ ] 3 · Recuperación ante fallos simulados durante la personalización.
@@ -55,7 +56,7 @@ El porcentaje es una estimación del alcance entregado. Cada punto vale un punto
 
 - [ ] 5 · Generador reproducible de imagen a partir de medios oficiales aportados localmente.
 - [ ] 5 · Instalación limpia y primer arranque en VM.
-- [ ] 3 · Actualización verificada de aplicaciones con reversión.
+- [x] 3 · Actualización verificada de aplicaciones con reversión.
 - [ ] 2 · Guías de instalación y recuperación reproducidas en otra VM.
 
 ### Validación del sistema y lanzamiento · 15
