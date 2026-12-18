@@ -2,19 +2,35 @@
 
 [![Windows](https://github.com/kwbw/OxideOS/actions/workflows/windows.yml/badge.svg)](https://github.com/kwbw/OxideOS/actions/workflows/windows.yml)
 
-Aplicaciones en Rust para Windows. La primera entrega es un visor de imágenes independiente con una interfaz clara inspirada en Fluent. El proyecto todavía no incluye un instalador ni una ISO.
+Aplicaciones en Rust para Windows. Oxide Files y Oxide Photos comparten una interfaz clara inspirada en Fluent. El proyecto todavía no incluye un instalador ni una ISO.
 
-## Oxide Photos · 0.1.0
+## Descarga para Windows x64
 
-En [GitHub Actions](https://github.com/kwbw/OxideOS/actions/workflows/windows.yml), abre una ejecución correcta y busca **Oxide-Photos-Windows-x64** en Artifacts. Es una compilación de desarrollo sin firma. Para evaluarla, usa una máquina virtual de Windows. No requiere cambiar el escritorio ni las asociaciones de archivos.
+En [GitHub Actions](https://github.com/kwbw/OxideOS/actions/workflows/windows.yml), abre una ejecución correcta y busca **Oxide-Desktop-Windows-x64** en Artifacts. Es una compilación de desarrollo sin firma. Para evaluarla, usa una máquina virtual de Windows. No requiere cambiar el escritorio ni las asociaciones de archivos.
+
+Extrae ambos ejecutables en la misma carpeta de la VM. Files busca `oxide-photos.exe` junto a su propio ejecutable. Usa únicamente el paquete de una ejecución de confianza.
+
+## Oxide Files · 0.1.0
+
+Explorador de solo lectura. Abre una carpeta mediante el selector, la barra de dirección (Ctrl + L y Enter) o un argumento de inicio. Incluye historial, carpeta superior, actualización con F5 y accesos rápidos a las ubicaciones habituales del perfil. Si Windows redirige una carpeta, por ejemplo a OneDrive, usa el selector para localizarla.
+
+- Cambia entre iconos y lista. Ordena por nombre en ambos sentidos con las carpetas primero.
+- Filtra por parte del nombre dentro de la carpeta actual. No busca en subcarpetas.
+- Selecciona un elemento para copiar su ruta. El doble clic entra en una carpeta o abre una imagen en Oxide Photos. Otros formatos no se ejecutan.
+- Si una carpeta no se puede leer, se mantiene la vista anterior. El contador indica los elementos omitidos al consultar sus datos.
+
+## Oxide Photos · 0.2.0
 
 | Acción | Control |
 | --- | --- |
 | Abrir una foto | Ctrl + O, botón Abrir imagen, arrastrar un archivo o pasar su ruta al ejecutable |
 | Recorrer la carpeta | Flechas izquierda y derecha, con retorno al inicio |
-| Ampliar o reducir | Rueda del ratón o botones + y − |
+| Ampliar o reducir | Rueda sobre el punto de interés o botones + y − |
 | Desplazar una foto ampliada | Arrastrar la imagen |
-| Ajustar a la ventana | Doble clic o botón Ajustar |
+| Ajustar a la ventana | Doble clic, tecla 0 o botón Ajustar |
+| Girar la vista sin modificar el archivo | R o botón Girar |
+| Alternar pantalla completa | F11, Esc para salir |
+| Volver a leer la imagen y su carpeta | F5 |
 | Ver al 100 % | Pulsar el indicador de zoom |
 
 Lee JPEG, PNG, BMP, WebP y GIF. Muestra un solo fotograma, aplica orientación cuando está disponible y no modifica las fotos. El visor limita cada imagen a 32 megapíxeles y 16 384 píxeles por eje. El límite de textura del equipo y la memoria del decodificador pueden reducir esas cifras.
@@ -22,6 +38,7 @@ Lee JPEG, PNG, BMP, WebP y GIF. Muestra un solo fotograma, aplica orientación c
 ## Estructura
 
 - [Oxide UI](crates/oxide-ui/src/lib.rs) define el tema claro, los botones, las barras y el símbolo del visor. Usa colores sólidos para el fondo azul y las superficies claras. No requiere activar transparencias del sistema.
+- [Oxide Files](apps/oxide-files/src/main.rs) lee directorios en segundo plano y dibuja las filas visibles.
 - [Oxide Photos](apps/oxide-photos/src/main.rs) usa egui y eframe. Lee los archivos en un hilo separado. Es una implementación propia.
 - [Investigación de WinRust y WordCraft](INVESTIGACION.md) documenta las opciones de integración y sus riesgos. El [script de referencia](verificar.ps1) corresponde a esos dos proyectos externos.
 
@@ -31,9 +48,9 @@ Con Rust estable para MSVC y las herramientas de compilación de Visual Studio, 
 
 ~~~powershell
 cargo test --workspace --locked --release
-cargo build --release --locked -p oxide-photos
+cargo build --release --locked --workspace
 ~~~
 
-El flujo de Windows ejecuta ambos comandos en una VM de GitHub. Las pruebas incluyen formato, escalado, datos dañados, decodificación PNG y navegación con una interfaz sin ventana nativa. Queda pendiente la evaluación visual en una sesión interactiva de VM y medir rendimiento.
+El flujo de Windows ejecuta ambos comandos en una VM de GitHub. Las pruebas incluyen formato, escalado, datos dañados, decodificación PNG, giro, zoom, historial, filtrado, recuperación de errores y navegación con una interfaz sin ventana nativa. Queda pendiente la evaluación visual en una sesión interactiva de VM y medir rendimiento.
 
 Para contribuir, incluye versión de Windows, commit, pasos y resultados reproducibles. Usa imágenes sintéticas y elimina datos personales de los registros. La licencia del código propio queda pendiente de elección.
