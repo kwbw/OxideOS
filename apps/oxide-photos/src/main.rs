@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod export;
 use egui::{Color32, Context, Key, RichText, TextureHandle, Vec2, vec2};
 use oxide_ui::*;
 use std::{
@@ -34,7 +35,9 @@ fn neighbors(path: &Path) -> Vec<PathBuf> {
     });
     files
 }
-fn decode(data: impl std::io::BufRead + std::io::Seek) -> Result<egui::ColorImage, String> {
+fn decode(
+    data: impl std::io::BufRead + std::io::Seek,
+) -> Result<(egui::ColorImage, image::RgbaImage), String> {
     let mut reader = image::ImageReader::new(data)
         .with_guessed_format()
         .map_err(|e| e.to_string())?;
@@ -55,12 +58,18 @@ fn decode(data: impl std::io::BufRead + std::io::Seek) -> Result<egui::ColorImag
         img.apply_orientation(o)
     }
     let rgba = img.into_rgba8();
-    Ok(egui::ColorImage::from_rgba_unmultiplied(
-        [rgba.width() as usize, rgba.height() as usize],
-        &rgba,
+    Ok((
+        egui::ColorImage::from_rgba_unmultiplied(
+            [rgba.width() as usize, rgba.height() as usize],
+            &rgba,
+        ),
+        rgba,
     ))
 }
-type Loaded = (Result<egui::ColorImage, String>, Vec<PathBuf>);
+type Loaded = (
+    Result<(egui::ColorImage, image::RgbaImage), String>,
+    Vec<PathBuf>,
+);
 #[derive(Default)]
 struct Photos {
     path: PathBuf,
@@ -73,6 +82,7 @@ struct Photos {
     pan: Vec2,
     turns: u8,
     fullscreen: bool,
+    export: export::Export,
 }
 fn oriented(size: Vec2, turns: u8) -> Vec2 {
     if turns % 2 == 1 {
@@ -96,6 +106,7 @@ impl Photos {
         self.path = path.clone();
         self.turns = 0;
         self.pic = None;
+        self.export.source = None;
         self.error.clear();
         self.zoom = None;
         self.pan = Vec2::ZERO;
@@ -132,12 +143,13 @@ impl Photos {
         self.files = files;
         self.index = self.files.iter().position(|p| p == &self.path).unwrap_or(0);
         match result {
-            Ok(img)
+            Ok((img, rgba))
                 if img
                     .size
                     .iter()
                     .all(|&v| v <= ctx.input(|i| i.max_texture_side)) =>
             {
+                self.export.source = Some(std::sync::Arc::new(rgba));
                 self.pic = Some(ctx.load_texture("foto", img, egui::TextureOptions::LINEAR))
             }
             Ok(_) => self.error = "Dimensiones superiores al límite gráfico".into(),
@@ -215,6 +227,7 @@ impl Photos {
                     });
                 });
             });
+        self.export.status(ctx);
         let mut factor = 1.0;
         let mut reset = ctx.input(|i| i.key_pressed(Key::Num0));
         let mut rotate = ctx.input(|i| i.key_pressed(Key::R));
@@ -255,6 +268,14 @@ impl Photos {
                             .button("Girar")
                             .on_hover_text("R · Girar vista 90°")
                             .clicked();
+                        if ui
+                            .button("PNG")
+                            .on_hover_text("Exportar copia con giro · Ctrl + S")
+                            .clicked()
+                            || ctx.input(|i| i.modifiers.ctrl && i.key_pressed(Key::S))
+                        {
+                            self.export.start(ctx, &self.path, self.turns);
+                        }
                         if ui.available_width() < 130. {
                             return;
                         }
@@ -418,7 +439,7 @@ mod tests {
             .write_to(&mut out, image::ImageFormat::Png)
             .unwrap();
         out.set_position(0);
-        assert_eq!(decode(out).unwrap().size, [7, 3])
+        assert_eq!(decode(out).unwrap().0.size, [7, 3])
     }
     #[test]
     fn draw_and_navigate_without_native_window() {
