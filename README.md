@@ -4,21 +4,21 @@
 
 Aplicaciones en Rust para Windows. Oxide Files y Oxide Photos comparten una interfaz clara inspirada en Fluent. El proyecto todavía no incluye un instalador ni una ISO.
 
-## Progreso hacia OxideOS 1.0 · 12 %
+## Progreso hacia OxideOS 1.0 · 17 %
 
-**██░░░░░░░░░░░░░░░░░░** 12 de 100 puntos
+**███░░░░░░░░░░░░░░░░░** 17 de 100 puntos
 
 La meta es una edición personalizada de Windows que se pueda construir, instalar y recuperar. Hoy hay dos aplicaciones independientes compiladas y probadas en una VM de Windows. Faltan el escritorio integrado, el instalador y la validación del sistema completo.
 
 | Área | Puntos logrados | Máximo |
 | --- | ---: | ---: |
 | Base de Rust, Oxide UI y compilación | 6 | 10 |
-| Aplicaciones | 6 | 25 |
+| Aplicaciones | 11 | 25 |
 | Escritorio e integración | 0 | 20 |
 | Optimización y recuperación | 0 | 15 |
 | Construcción, instalación y actualizaciones | 0 | 15 |
 | Validación del sistema y lanzamiento | 0 | 15 |
-| **Total** | **12** | **100** |
+| **Total** | **17** | **100** |
 
 [Consultar los hitos, el historial y el criterio de puntuación](PROGRESO.md)
 
