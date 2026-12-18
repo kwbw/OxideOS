@@ -1,0 +1,68 @@
+use egui::{
+    Button, Color32, Context, Frame, Margin, Pos2, Response, RichText, Stroke, Ui, Vec2, vec2,
+};
+pub const BLUE: Color32 = Color32::from_rgb(0, 103, 192);
+pub const INK: Color32 = Color32::from_rgb(28, 42, 62);
+pub const MUTED: Color32 = Color32::from_rgb(78, 98, 122);
+pub const SURFACE: Color32 = Color32::from_rgb(246, 250, 255);
+pub const CANVAS: Color32 = Color32::from_rgb(230, 240, 253);
+pub fn fluent(ctx: &Context) {
+    let mut s = (*ctx.style()).clone();
+    s.visuals = egui::Visuals::light();
+    s.visuals.override_text_color = Some(INK);
+    s.visuals.panel_fill = SURFACE;
+    s.visuals.selection.bg_fill = BLUE;
+    s.spacing.item_spacing = vec2(8., 8.);
+    s.spacing.button_padding = vec2(12., 7.);
+    for w in [
+        &mut s.visuals.widgets.inactive,
+        &mut s.visuals.widgets.hovered,
+        &mut s.visuals.widgets.active,
+    ] {
+        w.corner_radius = 8.into();
+        w.bg_stroke = Stroke::NONE;
+    }
+    s.visuals.widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
+    s.visuals.widgets.hovered.weak_bg_fill = Color32::from_rgb(216, 234, 255);
+    ctx.set_style(s);
+}
+pub fn bar() -> Frame {
+    Frame::new()
+        .fill(SURFACE)
+        .inner_margin(Margin::symmetric(16, 10))
+}
+pub fn primary(ui: &mut Ui, label: &str) -> Response {
+    ui.add(
+        Button::new(RichText::new(label).color(Color32::WHITE).size(15.))
+            .fill(BLUE)
+            .min_size(Vec2::new(116., 36.))
+            .corner_radius(8),
+    )
+}
+pub fn action(ui: &mut Ui, label: &str, hint: &str, enabled: bool) -> Response {
+    ui.add_enabled(
+        enabled,
+        Button::new(RichText::new(label).size(17.)).min_size(vec2(36., 34.)),
+    )
+    .on_hover_text(hint)
+}
+pub fn photo_mark(ui: &Ui, c: Pos2, size: f32) {
+    let p = ui.painter();
+    let pt = |x, y| c + vec2(x, y) * size;
+    p.rect_filled(
+        egui::Rect::from_center_size(c, Vec2::splat(size)),
+        size * 0.21,
+        Color32::from_rgb(66, 169, 252),
+    );
+    p.circle_filled(pt(0.21, -0.23), size * 0.09, Color32::WHITE);
+    for (x, y, col) in [
+        (-0.17, -0.16, BLUE),
+        (0.16, 0.02, Color32::from_rgb(30, 77, 176)),
+    ] {
+        p.add(egui::Shape::convex_polygon(
+            vec![pt(x - 0.31, 0.36), pt(x, y), pt(x + 0.31, 0.36)],
+            col,
+            Stroke::NONE,
+        ));
+    }
+}

@@ -1,0 +1,343 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+use egui::{Color32, Context, Key, RichText, TextureHandle, Vec2, vec2};
+use oxide_ui::*;
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    sync::mpsc,
+};
+
+const TYPES: &[&str] = &["jpg", "jpeg", "webp", "png", "gif", "bmp"];
+fn supported(p: &Path) -> bool {
+    p.extension()
+        .and_then(|s| s.to_str())
+        .is_some_and(|e| TYPES.iter().any(|t| e.eq_ignore_ascii_case(t)))
+}
+fn neighbors(path: &Path) -> Vec<PathBuf> {
+    let mut files: Vec<_> = path
+        .parent()
+        .and_then(|dir| fs::read_dir(dir).ok())
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter(|f| f.file_type().is_ok_and(|t| t.is_file()) && supported(&f.path()))
+        .map(|f| f.path())
+        .collect();
+    if !files.iter().any(|f| f == path) {
+        files.push(path.into())
+    }
+    files.sort_by_cached_key(|p| {
+        p.file_name()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .to_lowercase()
+    });
+    files
+}
+fn decode(data: impl std::io::BufRead + std::io::Seek) -> Result<egui::ColorImage, String> {
+    let mut reader = image::ImageReader::new(data)
+        .with_guessed_format()
+        .map_err(|e| e.to_string())?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(16384);
+    limits.max_image_height = Some(16384);
+    limits.max_alloc = Some(192 * 1024 * 1024);
+    reader.limits(limits);
+    use image::ImageDecoder;
+    let mut decoder = reader.into_decoder().map_err(|e| e.to_string())?;
+    let (w, h) = decoder.dimensions();
+    if u64::from(w) * u64::from(h) > 32_000_000 {
+        return Err("La imagen supera los 32 megapíxeles.".into());
+    }
+    let orientation = decoder.orientation().ok();
+    let mut img = image::DynamicImage::from_decoder(decoder).map_err(|e| e.to_string())?;
+    if let Some(o) = orientation {
+        img.apply_orientation(o)
+    }
+    let rgba = img.into_rgba8();
+    Ok(egui::ColorImage::from_rgba_unmultiplied(
+        [rgba.width() as usize, rgba.height() as usize],
+        &rgba,
+    ))
+}
+type Loaded = (Result<egui::ColorImage, String>, Vec<PathBuf>);
+#[derive(Default)]
+struct Photos {
+    path: PathBuf,
+    files: Vec<PathBuf>,
+    index: usize,
+    pending: Option<mpsc::Receiver<Loaded>>,
+    pic: Option<TextureHandle>,
+    error: String,
+    zoom: Option<f32>,
+    pan: Vec2,
+}
+fn fit(view: Vec2, size: Vec2) -> f32 {
+    (view.x / size.x).min(view.y / size.y).min(1.).max(0.0001)
+}
+impl Photos {
+    fn open(&mut self, ctx: &Context, path: PathBuf) {
+        if self.pending.is_some() {
+            return;
+        }
+        let path = std::path::absolute(&path).unwrap_or(path);
+        self.path = path.clone();
+        self.pic = None;
+        self.error.clear();
+        self.zoom = None;
+        self.pan = Vec2::ZERO;
+        let (tx, rx) = mpsc::channel();
+        self.pending = Some(rx);
+        let ctx = ctx.clone();
+        let existing = if self.files.contains(&path) {
+            Some(std::mem::take(&mut self.files))
+        } else {
+            None
+        };
+        std::thread::spawn(move || {
+            let result = fs::File::open(&path)
+                .map_err(|e| e.to_string())
+                .and_then(|f| decode(std::io::BufReader::new(f)));
+            let _ = tx.send((result, existing.unwrap_or_else(|| neighbors(&path))));
+            ctx.request_repaint();
+        });
+    }
+    fn step(&mut self, ctx: &Context, d: isize) {
+        if self.files.len() > 1 && self.pending.is_none() {
+            let i = (self.index as isize + d).rem_euclid(self.files.len() as isize) as usize;
+            self.open(ctx, self.files[i].clone());
+        }
+    }
+    fn poll(&mut self, ctx: &Context) {
+        let Some(rx) = &self.pending else { return };
+        let (result, files) = match rx.try_recv() {
+            Ok(v) => v,
+            Err(mpsc::TryRecvError::Empty) => return,
+            Err(_) => (Err("Carga interrumpida".into()), vec![]),
+        };
+        self.pending = None;
+        self.files = files;
+        self.index = self.files.iter().position(|p| p == &self.path).unwrap_or(0);
+        match result {
+            Ok(img)
+                if img
+                    .size
+                    .iter()
+                    .all(|&v| v <= ctx.input(|i| i.max_texture_side)) =>
+            {
+                self.pic = Some(ctx.load_texture("foto", img, egui::TextureOptions::LINEAR))
+            }
+            Ok(_) => self.error = "Dimensiones superiores al límite gráfico".into(),
+            Err(e) => self.error = e,
+        }
+    }
+}
+impl eframe::App for Photos {
+    fn update(&mut self, ctx: &Context, _: &mut eframe::Frame) {
+        self.poll(ctx);
+        let idle = self.pending.is_none();
+        let mut pick = idle && ctx.input(|i| i.modifiers.ctrl && i.key_pressed(Key::O));
+        if let Some(path) = ctx.input(|i| i.raw.dropped_files.iter().find_map(|f| f.path.clone())) {
+            self.open(ctx, path)
+        }
+        if ctx.input(|i| i.key_pressed(Key::ArrowRight)) {
+            self.step(ctx, 1)
+        }
+        if ctx.input(|i| i.key_pressed(Key::ArrowLeft)) {
+            self.step(ctx, -1)
+        }
+        egui::TopBottomPanel::top("header")
+            .frame(bar())
+            .show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    let (r, _) = ui.allocate_exact_size(Vec2::splat(28.), egui::Sense::hover());
+                    photo_mark(ui, r.center(), 26.);
+                    ui.label(RichText::new("Oxide Photos").strong().size(17.));
+                    ui.separator();
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        ui.add_enabled_ui(idle, |ui| {
+                            pick |= primary(ui, "Abrir imagen")
+                                .on_hover_text("Ctrl + O")
+                                .clicked()
+                        });
+                        ui.add(
+                            egui::Label::new(
+                                RichText::new(
+                                    self.path.file_name().unwrap_or_default().to_string_lossy(),
+                                )
+                                .color(MUTED),
+                            )
+                            .truncate(),
+                        );
+                    });
+                });
+            });
+        let mut factor = 1.0;
+        let mut reset = false;
+        if let Some(pic) = &self.pic {
+            let size = pic.size_vec2();
+            let mut step = 0;
+            egui::TopBottomPanel::bottom("tools")
+                .frame(bar())
+                .show(ctx, |ui| {
+                    ui.horizontal(|ui| {
+                        if action(ui, "←", "Anterior", self.files.len() > 1).clicked() {
+                            step = -1
+                        }
+                        ui.label(format!("{} / {}", self.index + 1, self.files.len()));
+                        if action(ui, "→", "Siguiente", self.files.len() > 1).clicked() {
+                            step = 1
+                        }
+                        ui.separator();
+                        if action(ui, "−", "Alejar", true).clicked() {
+                            factor = 0.8
+                        }
+                        if ui
+                            .button(
+                                self.zoom
+                                    .map_or("Auto".into(), |z| format!("{:.1} %", z * 100.)),
+                            )
+                            .on_hover_text("Tamaño original")
+                            .clicked()
+                        {
+                            self.zoom = Some(1.);
+                            self.pan = Vec2::ZERO
+                        }
+                        if action(ui, "+", "Acercar", true).clicked() {
+                            factor = 1.25
+                        }
+                        reset = ui.button("Ajustar").clicked();
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.label(
+                                RichText::new(format!("{} × {} px", size.x, size.y)).color(MUTED),
+                            );
+                        });
+                    });
+                });
+            if step != 0 {
+                self.step(ctx, step)
+            }
+        }
+        egui::CentralPanel::default()
+            .frame(egui::Frame::new().fill(CANVAS).inner_margin(18))
+            .show(ctx, |ui| {
+                let view = ui.max_rect();
+                if let Some(pic) = &self.pic {
+                    let resp = ui.allocate_rect(view, egui::Sense::click_and_drag());
+                    let size = pic.size_vec2();
+                    if resp.hovered() {
+                        factor *=
+                            ui.input(|i| (i.raw_scroll_delta.y * 0.003).exp() * i.zoom_delta())
+                    }
+                    let base = fit(view.size(), size);
+                    if factor != 1. {
+                        self.zoom =
+                            Some((self.zoom.unwrap_or(base) * factor).clamp(base.min(0.1), 16.))
+                    }
+                    if reset || resp.double_clicked() {
+                        self.zoom = None;
+                        self.pan = Vec2::ZERO
+                    }
+                    let scaled = size * self.zoom.unwrap_or(base);
+                    let limit = ((scaled - view.size()) * 0.5).max(Vec2::ZERO);
+                    self.pan = (self.pan + resp.drag_delta()).clamp(-limit, limit);
+                    let dest = egui::Rect::from_center_size(view.center() + self.pan, scaled);
+                    egui::Image::new(pic).corner_radius(10).paint_at(ui, dest);
+                } else {
+                    let card = egui::Rect::from_center_size(view.center(), vec2(440., 254.));
+                    ui.painter().rect_filled(card, 20, Color32::WHITE);
+                    ui.scope_builder(egui::UiBuilder::new().max_rect(card.shrink(20.)), |ui| {
+                        ui.vertical_centered(|ui| {
+                            ui.add_space(8.);
+                            if self.pending.is_some() {
+                                ui.spinner();
+                                ui.label("Abriendo imagen…");
+                                return;
+                            }
+                            let (r, _) =
+                                ui.allocate_exact_size(Vec2::splat(56.), egui::Sense::hover());
+                            photo_mark(ui, r.center(), 54.);
+                            ui.label(
+                                RichText::new(if self.error.is_empty() {
+                                    "Arrastra una imagen aquí"
+                                } else {
+                                    "No se pudo abrir la imagen"
+                                })
+                                .strong()
+                                .size(22.),
+                            );
+                            ui.add(
+                                egui::Label::new(
+                                    RichText::new(if self.error.is_empty() {
+                                        "JPEG   ·   PNG   ·   WebP   ·   GIF   ·   BMP"
+                                    } else {
+                                        &self.error
+                                    })
+                                    .color(MUTED),
+                                )
+                                .truncate(),
+                            )
+                            .on_hover_text(&self.error);
+                            ui.add_space(8.);
+                            pick |= primary(ui, "Elegir archivo").clicked();
+                        });
+                    });
+                }
+            });
+        if pick && self.pending.is_none() {
+            if let Some(p) = rfd::FileDialog::new()
+                .add_filter("Imágenes", TYPES)
+                .pick_file()
+            {
+                self.open(ctx, p)
+            }
+        }
+    }
+}
+fn main() -> eframe::Result {
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_inner_size([1040., 720.])
+            .with_min_inner_size([620., 430.]),
+        ..Default::default()
+    };
+    eframe::run_native(
+        "Oxide Photos",
+        options,
+        Box::new(|cc| {
+            fluent(&cc.egui_ctx);
+            let mut app = Photos::default();
+            if let Some(p) = std::env::args_os().nth(1) {
+                app.open(&cc.egui_ctx, p.into())
+            }
+            Ok(Box::new(app))
+        }),
+    )
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn extensions() {
+        assert!(supported(Path::new("Foto.JpEg")));
+        assert!(!supported(Path::new("foto.png.exe")))
+    }
+    #[test]
+    fn scaling() {
+        assert_eq!(fit(vec2(800., 600.), vec2(400., 1200.)), 0.5);
+        assert_eq!(fit(Vec2::splat(500.), Vec2::splat(100.)), 1.)
+    }
+    #[test]
+    fn rejects_invalid() {
+        assert!(decode(std::io::Cursor::new(b"no image")).is_err())
+    }
+    #[test]
+    fn png_roundtrip() {
+        let mut out = std::io::Cursor::new(Vec::new());
+        image::DynamicImage::new_rgba8(7, 3)
+            .write_to(&mut out, image::ImageFormat::Png)
+            .unwrap();
+        out.set_position(0);
+        assert_eq!(decode(out).unwrap().size, [7, 3])
+    }
+}

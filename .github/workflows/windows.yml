@@ -1,0 +1,19 @@
+name: Oxide Windows
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  photos:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: cargo test --workspace --locked --release
+      - run: cargo build --release --locked -p oxide-photos
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Oxide-Photos-Windows-x64
+          path: target/release/oxide-photos.exe
+          if-no-files-found: error

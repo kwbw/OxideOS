@@ -1,0 +1,6 @@
+[workspace]
+members = ["crates/oxide-ui", "apps/oxide-photos"]
+resolver = "2"
+
+[workspace.dependencies]
+egui = "0.33.3"
