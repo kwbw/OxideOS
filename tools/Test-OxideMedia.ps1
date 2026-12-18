@@ -1,4 +1,4 @@
-param([string]$Bundle='portable',[switch]$NativeUEFI)
+param([string]$Bundle='portable',[switch]$NativeUEFI,[string]$Firmware)
 $ErrorActionPreference='Stop'
 $root=Join-Path $env:RUNNER_TEMP ("oxide-"+[guid]::NewGuid())
 $media=Join-Path $root 'source'
@@ -16,6 +16,7 @@ if ($NativeUEFI){
  $pattern[0]=0x42
  $pattern[1]=0x43
  $pattern[2]=0x44
+ if($Firmware){$pattern=[IO.File]::ReadAllBytes((Get-Item -LiteralPath $Firmware).FullName)}
  [IO.File]::WriteAllBytes($bootFile,$pattern)
 }
 $build=Join-Path $PSScriptRoot Build-OxideMedia.ps1
@@ -56,7 +57,7 @@ if ($NativeUEFI){
   if($buffer[1] -ne 239 -or $buffer[30] -ne 85 -or $buffer[31] -ne 170 -or $buffer[32] -ne 136){throw 'Invalid EFI boot catalog'}
   $reader.Position=2048*[BitConverter]::ToUInt32($buffer,40)
   [void]$reader.Read($buffer,0,3)
-  if([BitConverter]::ToString($buffer,0,3) -ne '42-43-44'){throw 'Wrong EFI payload'}
+  if([BitConverter]::ToString($buffer,0,3) -ne [BitConverter]::ToString($pattern,0,3)){throw 'Wrong EFI payload'}
  }finally{$reader.Dispose()}
  $mount=Mount-DiskImage -ImagePath $iso -PassThru -StorageType ISO -Access ReadOnly
  try{
@@ -65,6 +66,7 @@ if ($NativeUEFI){
   $inside=Join-Path "$($drive):\" 'sources\$OEM$\$1\OxideOS\oxide-start.exe'
   if ((Get-FileHash -LiteralPath $inside).Hash -ne (Get-FileHash -LiteralPath (Join-Path $package 'oxide-start.exe')).Hash){throw 'Mounted payload mismatch'}
  }finally{Dismount-DiskImage -ImagePath $iso|Out-Null}
+ if($Firmware){Copy-Item -LiteralPath $iso -Destination 'fixture/boot-test.iso'}
 }
 'modified'|Add-Content (Join-Path $package 'oxide-monitor.exe')
 Assert-Rejection (Join-Path $root 'changed') 'Checksum mismatch'

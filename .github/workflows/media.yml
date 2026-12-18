@@ -3,18 +3,45 @@ on:
   push:
     paths:
       - 'tools/*Media.ps1'
+      - 'tools/fixtures/boot.rs'
       - '.github/workflows/media.yml'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  firmware:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Crear una aplicación de prueba UEFI en Rust
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends mtools
+          rustup target add x86_64-unknown-uefi
+          rustc --edition 2024 --target x86_64-unknown-uefi -C opt-level=s tools/fixtures/boot.rs -o BOOTX64.EFI
+          mformat -C -i efisys.bin -f 1440 ::
+          mmd -i efisys.bin ::/EFI ::/EFI/BOOT
+          mcopy -i efisys.bin BOOTX64.EFI ::/EFI/BOOT/BOOTX64.EFI
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Synthetic-EFI
+          path: efisys.bin
+          retention-days: 1
   stage:
+    needs: firmware
     runs-on: windows-2025
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Synthetic-EFI
+          path: fixture
       - name: Preparar muestras aisladas
         shell: pwsh
         run: |
@@ -28,4 +55,38 @@ jobs:
           ./tools/New-OxideManifest.ps1
       - name: Verificar estructura, integridad y rechazos con Windows PowerShell
         shell: powershell
-        run: ./tools/Test-OxideMedia.ps1 -NativeUEFI
+        run: ./tools/Test-OxideMedia.ps1 -NativeUEFI -Firmware fixture/efisys.bin
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Synthetic-Boot-Test-Only
+          path: fixture/boot-test.iso
+          retention-days: 1
+          if-no-files-found: error
+  boot:
+    needs: stage
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Synthetic-Boot-Test-Only
+      - name: Arrancar la imagen sintética en una VM UEFI sin disco
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+          qemu-system-x86_64 -machine q35,accel=tcg -m 512 -nic none -display none -no-reboot \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+            -drive if=pflash,format=raw,file=vars.fd -boot order=d -cdrom boot-test.iso \
+            -debugcon file:debug.txt -global isa-debugcon.iobase=0xe9 -serial file:serial.txt &
+          vm=$!
+          trap 'kill "$vm" 2>/dev/null || true' EXIT
+          for i in {1..60}; do
+            if grep -q OXIDE_UEFI_FIXTURE_STARTED debug.txt 2>/dev/null; then
+              echo "Oxide synthetic boot confirmed"
+              exit 0
+            fi
+            sleep 1
+          done
+          tail -c 2048 serial.txt || true
+          exit 1
