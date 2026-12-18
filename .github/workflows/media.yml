@@ -1,0 +1,30 @@
+name: Oxide Media
+on:
+  push:
+    paths:
+      - 'tools/*Media.ps1'
+      - '.github/workflows/media.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Preparar muestras aisladas
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path portable/Muestras/Subcarpeta -Force | Out-Null
+          foreach ($name in 'oxide-files.exe','oxide-start.exe','oxide-monitor.exe','oxide-photos.exe','PRUEBA-VM.md','VERSION.txt','Muestras/01 - Horizonte.png','Muestras/02 - Vertical.png','Muestras/Subcarpeta/03 - Cuadrícula.png'){
+            'Fixture only' | Set-Content -LiteralPath (Join-Path portable $name)
+          }
+          Get-ChildItem portable -Filter *.exe | ForEach-Object {
+            "$((Get-FileHash $_.FullName).Hash)  $($_.Name)"
+          } | Set-Content portable/SHA256SUMS.txt
+      - name: Verificar estructura, integridad y rechazos con Windows PowerShell
+        shell: powershell
+        run: ./tools/Test-OxideMedia.ps1

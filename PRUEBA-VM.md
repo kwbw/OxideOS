@@ -1,18 +1,18 @@
 # Prueba de OxideOS en una VM local
 
-Paquete portátil para Windows x64. Contiene dos aplicaciones independientes sin firma. No incluye Windows, ISO ni instalador.
+Paquete portátil para Windows x64. Contiene cuatro aplicaciones independientes sin firma. No incluye Windows, ISO ni instalador.
 
-1. Usa una VM de Windows 11 x64 con controlador gráfico acelerado compatible con OpenGL. Guarda un punto de control. No necesitas compartir carpetas del anfitrión.
-2. Descarga el ZIP de una ejecución correcta del repositorio kwbw/OxideOS dentro de la VM. Extrae todo en una carpeta local. Conserva los dos EXE juntos. No se requieren permisos de administrador.
+1. Usa una VM de Windows 11 x64 con controlador gráfico compatible con DirectX 12. Guarda un punto de control. No necesitas compartir carpetas del anfitrión.
+2. Descarga el ZIP de una ejecución correcta del repositorio kwbw/OxideOS dentro de la VM. Extrae todo en una carpeta local. Conserva los cuatro EXE juntos. No se requieren permisos de administrador.
 3. Abre PowerShell en esa carpeta y compara los hashes de los ejecutables con SHA256SUMS.txt usando el comando siguiente. Si difieren, descarta esa copia. El manifiesto permite detectar daños y no sustituye una firma del editor.
 
 ~~~powershell
-Get-FileHash -Algorithm SHA256 -Path .\oxide-files.exe, .\oxide-photos.exe
+Get-FileHash -Algorithm SHA256 -Path .\oxide-*.exe
 ~~~
 
 ## Recorrido de aceptación
 
-Desde esa misma carpeta, ejecuta en la VM:
+Abre oxide-start.exe y busca CPU. Pulsa Enter y confirma que Monitor actualiza sus mediciones. Filtra por oxide, pausa y reanuda la vista. Vuelve a Inicio, limpia la búsqueda con Esc y pulsa Muestras. También puedes abrirlas directamente desde la VM:
 
 ~~~powershell
 .\oxide-files.exe .\Muestras
@@ -37,4 +37,4 @@ Desde esa misma carpeta, ejecuta en la VM:
 3. Abre Giro.png en Photos, pulsa R y exporta con Ctrl + S a Resultado.png. Tras el aviso de éxito, vuelve a Files y actualiza con F5. La copia debe medir 900 × 1600 y el original 1600 × 900.
 4. Mueve Resultado.png a Subcarpeta. Envíalo a la papelera de Oxide y entra en .Oxide-Papelera. Selecciona el archivo, pulsa Restaurar y verifica que reaparece en Subcarpeta.
 
-Cierra ambas aplicaciones al terminar. Registra el commit de VERSION.txt, versión de Windows, hipervisor, GPU virtual, escala de pantalla y resultado por paso. Si no aparece la ventana, revisa la compatibilidad OpenGL de la GPU virtual. No cambies la protección de Windows para abrir la aplicación.
+Cierra las aplicaciones al terminar. Registra el commit de VERSION.txt, versión de Windows, hipervisor, GPU virtual, escala de pantalla y resultado por paso. Si no aparece la ventana, revisa la compatibilidad DirectX 12 de la GPU virtual. No cambies la protección de Windows para abrir la aplicación.

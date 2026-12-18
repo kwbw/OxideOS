@@ -2,23 +2,23 @@
 
 [![Windows](https://github.com/kwbw/OxideOS/actions/workflows/windows.yml/badge.svg)](https://github.com/kwbw/OxideOS/actions/workflows/windows.yml)
 
-Aplicaciones en Rust para Windows. Oxide Files y Oxide Photos comparten una interfaz clara inspirada en Fluent. El proyecto todavía no incluye un instalador ni una ISO.
+Aplicaciones en Rust para Windows. Inicio, Files, Photos y Monitor comparten una interfaz clara inspirada en Fluent. El paquete se ejecuta sin instalar. El [generador de medios](tools/MEDIA.md) está en fase experimental.
 
-## Progreso hacia OxideOS 1.0 · 17 %
+## Progreso hacia OxideOS 1.0 · 23 %
 
-**███░░░░░░░░░░░░░░░░░** 17 de 100 puntos
+**████░░░░░░░░░░░░░░░░** 23 de 100 puntos
 
-La meta es una edición personalizada de Windows que se pueda construir, instalar y recuperar. Hoy hay dos aplicaciones independientes compiladas y probadas en una VM de Windows. Faltan el escritorio integrado, el instalador y la validación del sistema completo.
+La meta es una edición personalizada de Windows que se pueda construir, instalar y recuperar. Hoy hay cuatro aplicaciones compiladas y probadas en una VM de Windows. Faltan el escritorio integrado, el instalador y la validación del sistema completo.
 
 | Área | Puntos logrados | Máximo |
 | --- | ---: | ---: |
 | Base de Rust, Oxide UI y compilación | 6 | 10 |
-| Aplicaciones | 11 | 25 |
-| Escritorio e integración | 0 | 20 |
+| Aplicaciones | 13 | 25 |
+| Escritorio e integración | 4 | 20 |
 | Optimización y recuperación | 0 | 15 |
 | Construcción, instalación y actualizaciones | 0 | 15 |
 | Validación del sistema y lanzamiento | 0 | 15 |
-| **Total** | **17** | **100** |
+| **Total** | **23** | **100** |
 
 [Consultar los hitos, el historial y el criterio de puntuación](PROGRESO.md)
 
@@ -26,9 +26,15 @@ La meta es una edición personalizada de Windows que se pueda construir, instala
 
 En [GitHub Actions](https://github.com/kwbw/OxideOS/actions/workflows/windows.yml), abre una ejecución correcta y busca **Oxide-Desktop-Windows-x64** en Artifacts. Es una compilación de desarrollo sin firma. Para evaluarla, usa una máquina virtual de Windows. No requiere cambiar el escritorio ni las asociaciones de archivos.
 
-Extrae ambos ejecutables en la misma carpeta de la VM. Files busca `oxide-photos.exe` junto a su propio ejecutable. Usa únicamente el paquete de una ejecución de confianza.
+Extrae todos los archivos en la misma carpeta de la VM. Files busca `oxide-photos.exe` junto a su propio ejecutable. Usa únicamente el paquete de una ejecución de confianza.
 
 El ZIP incluye [la guía para la VM local](PRUEBA-VM.md), dos imágenes de calibración y una cuadrícula en Muestras, los hashes de los ejecutables y el identificador del commit.
+
+## Inicio y Monitor · 0.1.0
+
+Abre **oxide-start.exe**. Busca por nombre, pulsa Enter para abrir el primer resultado o elige una tarjeta. Esc limpia la búsqueda. Inicio es un lanzador de la suite y no reemplaza el menú del sistema.
+
+**Oxide Monitor** muestra CPU y memoria física con hasta 60 muestras, y procesos filtrables por nombre o PID. La CPU de cada proceso se calcula respecto al tiempo total del sistema entre muestras. RAM por proceso indica su conjunto de trabajo y puede incluir páginas compartidas. Un guion indica que falta una muestra o permiso. Pausar congela la vista.
 
 ## Oxide Files · 0.3.0
 

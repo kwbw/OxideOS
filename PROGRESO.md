@@ -9,6 +9,7 @@ El porcentaje es una estimación del alcance entregado. Cada punto vale un punto
 | Photos 0.2.0 y Files 0.1.0 | Línea base | 10 % | [Código](https://github.com/kwbw/OxideOS/tree/1026d38811735daf641472a32f91a96845720501) · [Compilación y pruebas en Windows](https://github.com/kwbw/OxideOS/actions/runs/50224306940) |
 | Photos 0.2.0 y Files 0.2.0 | +2 por pestañas y miniaturas | 12 % | [Código](https://github.com/kwbw/OxideOS/tree/f2be738037e09c6b3a5a687b26badb7e291c3b46) · [Pruebas y paquete en Windows](https://github.com/kwbw/OxideOS/actions/runs/50225294881) |
 | Photos y Files 0.3.0 | +3 por operaciones de archivos y recuperación, +2 por exportación PNG | 17 % | [Código](https://github.com/kwbw/OxideOS/tree/826261cac686284b84b29268dd59d9a38d243949) · [15 pruebas en Windows y paquete para VM](https://github.com/kwbw/OxideOS/actions/runs/50226275865) |
+| Inicio y Monitor 0.1 | +4 por el lanzador de la suite y +2 por proceso, CPU y memoria | 23 % | [Código](https://github.com/kwbw/OxideOS/tree/0dd545eb239e4e2e542cb4359bdbc41b757d4c08) · [19 pruebas y comprobación de rutas](https://github.com/kwbw/OxideOS/actions/runs/50307507674) |
 
 ## Hitos con su valor en puntos
 
@@ -30,14 +31,14 @@ El porcentaje es una estimación del alcance entregado. Cada punto vale un punto
 - [x] 2 · Photos exporta copias editadas preservando el original.
 - [ ] 3 · Writer abre, edita y guarda un conjunto de documentos DOCX de referencia.
 - [ ] 3 · Navegador con pestañas, favoritos y descargas operativos.
-- [ ] 2 · Monitor de procesos con mediciones de CPU y memoria.
+- [x] 2 · Monitor de procesos con mediciones de CPU y memoria.
 - [ ] 2 · Búsqueda de archivos integrada con Files.
 - [ ] 2 · Panel de configuración compartido con preferencias persistentes.
 
 ### Escritorio e integración · 20
 
 - [ ] 5 · Barra de tareas y gestión de ventanas.
-- [ ] 4 · Inicio y lanzador de aplicaciones.
+- [x] 4 · Inicio y lanzador de aplicaciones.
 - [ ] 3 · Bandeja y notificaciones.
 - [ ] 3 · Asociaciones de archivos opcionales y reversibles.
 - [ ] 5 · Inicio de sesión con escritorio personalizado y retorno comprobado a Explorer.

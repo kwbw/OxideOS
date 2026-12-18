@@ -1,5 +1,13 @@
 name: Oxide Windows
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+    paths-ignore:
+      - 'tools/*Media.ps1'
+      - '.github/workflows/media.yml'
+      - 'README.md'
+      - 'PROGRESO.md'
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -42,6 +50,9 @@ jobs:
           name: Oxide-Desktop-Windows-x64
           path: portable/
           if-no-files-found: error
+      - name: Verificar medios con el paquete real
+        shell: powershell
+        run: ./tools/Test-OxideMedia.ps1
       - name: Probar ventanas nativas en la VM
         shell: pwsh
         run: |
