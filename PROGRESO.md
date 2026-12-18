@@ -16,6 +16,8 @@ El porcentaje es una estimación del alcance entregado. Cada punto vale un punto
 | Medios UEFI experimentales | +0 hasta comprobar medios oficiales | 49 % | [Generación y montaje con datos sintéticos](https://github.com/kwbw/OxideOS/actions/runs/50311892134) |
 | Browser 0.1 | +3 por pestañas, favoritos y descarga confirmada | 52 % | [Pruebas en Windows con servidor local](https://github.com/kwbw/OxideOS/actions/runs/50311581545) |
 | Galería | +0 por documentación visual | 52 % | [Inicio, Files, Photos y Writer en VM](README.md#capturas-de-la-vm) |
+| Bandeja y recuperación | +3 por bandeja y avisos, +3 por reversión tras fallos de registro | 58 % | [Aviso aceptado por Windows, recuperación tras 1, 4 y 8 escrituras y segunda VM](https://github.com/kwbw/OxideOS/actions/runs/50312614531) |
+| Perfiles de actividad | +4 por intervalos configurables y medición de consultas | 62 % | [Monitor con 8 y 2 consultas en 7,5 segundos](https://github.com/kwbw/OxideOS/actions/runs/50312824808) · [Comprobación del manifiesto en medios sintéticos](https://github.com/kwbw/OxideOS/actions/runs/50313260072) |
 
 ## Hitos con su valor en puntos
 
@@ -45,16 +47,16 @@ El porcentaje es una estimación del alcance entregado. Cada punto vale un punto
 
 - [x] 5 · Barra de tareas y gestión de ventanas.
 - [x] 4 · Inicio y lanzador de aplicaciones.
-- [ ] 3 · Bandeja y notificaciones.
+- [x] 3 · Bandeja y notificaciones.
 - [x] 3 · Asociaciones de archivos opcionales y reversibles.
 - [ ] 5 · Inicio de sesión con escritorio personalizado y retorno comprobado a Explorer.
 
 ### Optimización y recuperación · 15
 
 - [x] 4 · Inventario de cambios y mediciones reproducibles del sistema base.
-- [ ] 4 · Perfiles de rendimiento configurables con evidencia de su impacto.
+- [x] 4 · Perfiles de rendimiento configurables con evidencia de su impacto.
 - [ ] 4 · Registro y reversión de cambios comprobados tras reiniciar.
-- [ ] 3 · Recuperación ante fallos simulados durante la personalización.
+- [x] 3 · Recuperación ante fallos simulados durante la personalización.
 
 ### Construcción, instalación y actualizaciones · 15
 

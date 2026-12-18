@@ -4,9 +4,9 @@
 
 Aplicaciones en Rust para Windows. Inicio, Files, Photos, Writer, Browser y Monitor comparten una interfaz clara inspirada en Fluent. El paquete se ejecuta sin instalar. El [generador de medios](tools/MEDIA.md) está en fase experimental.
 
-## Progreso hacia OxideOS 1.0 · 52 %
+## Progreso hacia OxideOS 1.0 · 62 %
 
-**██████████░░░░░░░░░░** 52 de 100 puntos
+**████████████░░░░░░░░** 62 de 100 puntos
 
 La meta es una edición personalizada de Windows que se pueda construir, instalar y recuperar. Hoy hay seis aplicaciones compiladas y probadas en una VM de Windows. Faltan el escritorio integrado, el instalador y la validación del sistema completo.
 
@@ -14,11 +14,11 @@ La meta es una edición personalizada de Windows que se pueda construir, instala
 | --- | ---: | ---: |
 | Base de Rust, Oxide UI y compilación | 8 | 10 |
 | Aplicaciones | 25 | 25 |
-| Escritorio e integración | 12 | 20 |
-| Optimización y recuperación | 4 | 15 |
+| Escritorio e integración | 15 | 20 |
+| Optimización y recuperación | 11 | 15 |
 | Construcción, instalación y actualizaciones | 3 | 15 |
 | Validación del sistema y lanzamiento | 0 | 15 |
-| **Total** | **52** | **100** |
+| **Total** | **62** | **100** |
 
 [Consultar los hitos, el historial y el criterio de puntuación](PROGRESO.md)
 
@@ -54,9 +54,11 @@ En **Ajustes** puedes guardar el tema claro u oscuro y la escala de la interfaz.
 
 [Pruebas visuales en la VM](https://github.com/kwbw/OxideOS/actions/runs/50308794766) · [Instalación por usuario y recuperación](tools/PACKAGES.md)
 
-**Oxide Monitor** muestra CPU y memoria física con hasta 60 muestras, y procesos filtrables por nombre o PID. La CPU de cada proceso se calcula respecto al tiempo total del sistema entre muestras. RAM por proceso indica su conjunto de trabajo y puede incluir páginas compartidas. Un guion indica que falta una muestra o permiso. Pausar congela la vista.
+**Oxide Monitor** muestra CPU y memoria física con hasta 60 muestras, y procesos filtrables por nombre o PID. La CPU de cada proceso se calcula respecto al tiempo total del sistema entre muestras. RAM por proceso indica su conjunto de trabajo y puede incluir páginas compartidas. Un guion indica que falta una muestra o permiso. Pausar detiene el muestreo. Al reanudar se calcula una nueva referencia de CPU.
 
-La **Barra de tareas** de Inicio abre una barra auxiliar sobre Windows. Incluye accesos a la suite, selector de ventanas y avisos. Para cerrarla, pulsa Salir. No reemplaza Explorer. También puedes iniciarla con `oxide-start.exe --bar`.
+Desde **Inicio → Ajustes**, selecciona Normal (1 segundo) o Ahorro (4 segundos) y vuelve a abrir Monitor y la barra. En [la VM de Windows](https://github.com/kwbw/OxideOS/actions/runs/50312824808) Monitor completó 8 consultas en modo Normal y 2 en Ahorro durante los primeros 7,5 segundos. Esto mide la frecuencia de consulta. El ahorro de batería y CPU del sistema sigue sin cuantificarse.
+
+La **Barra de tareas** de Inicio abre una barra auxiliar sobre Windows. Incluye accesos a la suite, selector de ventanas, icono de bandeja y avisos locales. La visibilidad de las notificaciones nativas depende de Windows. Para cerrarla, pulsa Salir. No reemplaza Explorer. También puedes iniciarla con `oxide-start.exe --bar`.
 
 Para agregar Photos a **Abrir con** dentro de la VM, ejecuta desde el repositorio `.\tools\Oxide-OpenWith.ps1 -Action Register -Package C:\OxideBundle` indicando el directorio del paquete verificado. Antes de moverlo, usa `-Action Remove` con la misma ruta. No se establece como aplicación predeterminada. [Inventario y protocolo de medición](tools/BASELINE.md).
 
