@@ -10,7 +10,8 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference='Stop'
 $base=$ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Root)
 $pointer=Join-Path $base 'active.json'
-$apps=@('oxide-files.exe','oxide-monitor.exe','oxide-photos.exe','oxide-start.exe')
+$legacy=@('oxide-files.exe','oxide-monitor.exe','oxide-photos.exe','oxide-start.exe')
+$apps=$legacy+@('oxide-writer.exe')
 $extras=@('PRUEBA-VM.md','VERSION.txt','SHA256SUMS.txt','Muestras\01 - Horizonte.png','Muestras\02 - Vertical.png',('Muestras\Subcarpeta\03 - Cuadr'+[char]0xED+'cula.png'))
 function Assert-PlainItem([string]$Path){
  $file=Get-Item -LiteralPath $Path -Force
@@ -23,6 +24,7 @@ function Assert-Release([string]$Path,[string]$Digest,[switch]$Full){
  Assert-PlainItem $manifest
  if((Get-FileHash -LiteralPath $manifest).Hash -ne $Digest){throw 'Manifest does not match the trusted hash'}
  $lines=@(Get-Content -LiteralPath $manifest -Encoding UTF8)
+ if(!$Full -and $lines.Count -eq ($legacy.Count+$extras.Count)){$apps=$legacy}
  if($lines.Count -ne ($apps.Count+$extras.Count)){throw 'Unexpected manifest length'}
  $targets=$apps
  if ($Full){$targets=$apps+$extras}

@@ -203,18 +203,25 @@ impl Files {
             self.go(ctx, e.path.clone(), Visit::New);
             return;
         }
-        if e.photo {
+        let docx = e.key.ends_with(".docx");
+        if e.photo || docx {
+            let bin = if docx {
+                "oxide-writer.exe"
+            } else {
+                "oxide-photos.exe"
+            };
             let result = env::current_exe().and_then(|exe| {
-                std::process::Command::new(exe.with_file_name("oxide-photos.exe"))
+                std::process::Command::new(exe.with_file_name(bin))
                     .arg(&e.path)
                     .spawn()
             });
             if let Err(err) = result {
-                self.error = format!("Coloca oxide-photos.exe junto a Oxide Files. {err}")
+                self.error = format!("Coloca {bin} junto a Oxide Files. {err}")
             }
         } else {
             self.error =
-                "Esta versión abre carpetas e imágenes. Puedes copiar la ruta del archivo.".into()
+                "Esta versión abre carpetas, imágenes y DOCX. Puedes copiar la ruta del archivo."
+                    .into()
         }
     }
     fn draw(&mut self, ctx: &Context) {
@@ -325,9 +332,15 @@ impl Files {
                         if ui.button("Copiar ruta").clicked() {
                             ctx.copy_text(e.path.display().to_string())
                         }
-                        if e.dir || e.photo {
+                        if e.dir || e.photo || e.key.ends_with(".docx") {
                             if ui
-                                .button(if e.dir { "Abrir" } else { "Ver en Photos" })
+                                .button(if e.dir {
+                                    "Abrir"
+                                } else if e.photo {
+                                    "Ver en Photos"
+                                } else {
+                                    "Abrir en Writer"
+                                })
                                 .clicked()
                             {
                                 open = Some(i)

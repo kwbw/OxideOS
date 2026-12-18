@@ -35,7 +35,7 @@ foreach ($file in $install){Assert-OxideFile $source $file}
 foreach ($rel in @('sources\$OEM$','autounattend.xml','sources\unattend.xml')) {
  if (Test-Path -LiteralPath (Join-Path $source $rel)) { throw 'Use clean Microsoft installation media' }
 }
-$programs=@('oxide-start.exe','oxide-files.exe','oxide-photos.exe','oxide-monitor.exe')
+$programs=@('oxide-start.exe','oxide-files.exe','oxide-photos.exe','oxide-monitor.exe','oxide-writer.exe')
 $other=@('SHA256SUMS.txt','VERSION.txt','PRUEBA-VM.md','Muestras\01 - Horizonte.png','Muestras\02 - Vertical.png',('Muestras\Subcarpeta\03 - Cuadr'+[char]0xED+'cula.png'))
 foreach($f in ($programs+$other)){ Assert-OxideFile $bundle $f }
 $manifest=Get-Content -LiteralPath (Join-Path $bundle 'SHA256SUMS.txt')

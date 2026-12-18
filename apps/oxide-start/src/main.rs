@@ -49,6 +49,12 @@ const TILES: &[Tile] = &[
         app: "oxide-photos.exe",
         arg: Some("Muestras/02 - Vertical.png"),
     },
+    Tile {
+        title: "Oxide Writer",
+        description: "Documentos DOCX",
+        app: "oxide-writer.exe",
+        arg: None,
+    },
 ];
 fn command(root: &Path, tile: &Tile) -> Result<Command, String> {
     let exe = root.join(tile.app);
@@ -143,7 +149,13 @@ impl Start {
                     ui.colored_label(palette(ctx).danger, &self.error);
                 }
                 egui::ScrollArea::vertical().show(ui, |ui| {
-                    let cols = if ui.available_width() < 575. { 2 } else { 3 };
+                    let cols = if ui.available_width() >= 720. {
+                        4
+                    } else if ui.available_width() < 545. {
+                        2
+                    } else {
+                        3
+                    };
                     for row in ids.chunks(cols) {
                         ui.columns(cols, |cols| {
                             for (ui, &i) in cols.iter_mut().zip(row) {
@@ -185,6 +197,22 @@ impl Start {
                                             points.to_vec(),
                                             (2., Color32::WHITE),
                                         ));
+                                    }
+                                    6 => {
+                                        p.rect_filled(
+                                            egui::Rect::from_center_size(c, vec2(34., 42.)),
+                                            5,
+                                            Color32::from_rgb(27, 87, 192),
+                                        );
+                                        for y in [-9., -3., 3., 9.] {
+                                            p.line_segment(
+                                                [
+                                                    c + vec2(-10., y),
+                                                    c + vec2(if y == 9. { 3. } else { 10. }, y),
+                                                ],
+                                                (2., Color32::WHITE),
+                                            );
+                                        }
                                     }
                                     _ => photo_mark(ui, c, 40.),
                                 }
@@ -288,7 +316,7 @@ fn main() -> eframe::Result {
         "Oxide Inicio",
         eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default()
-                .with_inner_size([740., 500.])
+                .with_inner_size([830., 510.])
                 .with_min_inner_size([630., 460.]),
             ..Default::default()
         },

@@ -34,7 +34,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Path portable | Out-Null
-          Copy-Item target/release/oxide-files.exe,target/release/oxide-photos.exe,target/release/oxide-monitor.exe,target/release/oxide-start.exe,PRUEBA-VM.md portable
+          Copy-Item target/release/oxide-writer.exe,target/release/oxide-files.exe,target/release/oxide-photos.exe,target/release/oxide-monitor.exe,target/release/oxide-start.exe,PRUEBA-VM.md portable
           cargo run --release --locked -p oxide-files --example charts -- portable/Muestras
           if ($LASTEXITCODE -ne 0) { throw 'Falló la generación de patrones' }
           if (@(Get-ChildItem portable/Muestras -Recurse -Filter *.png).Count -ne 3) { throw 'Faltan muestras' }
@@ -44,7 +44,7 @@ jobs:
           Get-ChildItem portable -Filter *.exe | Sort-Object Name | ForEach-Object {
             "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)"
           } | Set-Content portable/SHA256SUMS.txt
-          if (@(Get-Content portable/SHA256SUMS.txt).Count -ne 4) { throw 'Falta un ejecutable' }
+          if (@(Get-Content portable/SHA256SUMS.txt).Count -ne 5) { throw 'Falta un ejecutable' }
           $digest = ./tools/New-OxideManifest.ps1
           "SHA-256 de PACKAGE.sha256 · $digest" >> $env:GITHUB_STEP_SUMMARY
       - name: Registro opcional y reversión de Abrir con
@@ -64,11 +64,19 @@ jobs:
       - name: Probar ventanas nativas en la VM
         shell: pwsh
         run: |
-          cargo build --release --workspace --locked --features oxide-ui/vm-check
+          cargo build --release --workspace --locked --features oxide-ui/vm-check,oxide-writer/fixtures
           if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación de comprobación' }
           New-Item -ItemType Directory -Path probe | Out-Null
           Copy-Item target/release/oxide-*.exe probe
           Copy-Item portable/Muestras probe -Recurse
+          $fixture = Start-Process -FilePath (Resolve-Path "probe/oxide-writer.exe").Path -WorkingDirectory (Resolve-Path probe).Path -ArgumentList '--fixture' -WindowStyle Hidden -Wait -PassThru
+          if ($fixture.ExitCode -ne 0) { throw "Writer no pudo generar el DOCX de prueba" }
+          $zip = [IO.Compression.ZipFile]::OpenRead((Resolve-Path probe/Ejemplo.docx))
+          try {
+            $reader = [IO.StreamReader]::new($zip.GetEntry('word/document.xml').Open())
+            try { $body = [xml]$reader.ReadToEnd() } finally { $reader.Dispose() }
+            if ($body.DocumentElement.InnerText -notmatch 'Mi primer documento') { throw 'DOCX vacío' }
+          } finally { $zip.Dispose() }
           $env:OXIDE_VM_CHECK='1'
           foreach ($style in 'light 100','dark 125') {
           $env:OXIDE_VM_STYLE=$style
@@ -80,10 +88,12 @@ jobs:
               throw "No se pudo iniciar $app"
             }
           }
+          $writer = Start-Process -FilePath (Resolve-Path "probe/oxide-writer.exe").Path -WorkingDirectory (Resolve-Path probe).Path -ArgumentList 'Ejemplo.docx' -WindowStyle Normal -PassThru
+          if (!$writer.WaitForExit(45000) -or $writer.ExitCode -ne 0) { throw 'Fallo de Writer' }
           $bar = Start-Process -FilePath (Resolve-Path "probe/oxide-start.exe").Path -ArgumentList '--bar' -WindowStyle Normal -PassThru
           if (!$bar.WaitForExit(45000) -or $bar.ExitCode -ne 0) { throw 'No se pudo iniciar la barra' }
           for ($i=0; $i -lt 45 -and !(Test-Path probe/photos-small.png); $i++) { Start-Sleep 1 }
-          foreach ($app in 'start','files','photos','monitor','bar') {
+          foreach ($app in 'start','files','photos','monitor','bar','writer') {
             $png = Get-Item "probe/$app-small.png"
             $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($png.FullName))
             for ($i=0; $i -lt $b64.Length; $i+=3000) {
@@ -92,7 +102,7 @@ jobs:
           }
           New-Item -ItemType Directory -Path "captures/$tag" -Force | Out-Null
           Copy-Item -Path probe/*.png -Destination "captures/$tag"
-          foreach ($app in 'start','files','photos','monitor','bar') {
+          foreach ($app in 'start','files','photos','monitor','bar','writer') {
             foreach ($suffix in '','-small') {
               Remove-Item -LiteralPath "probe/$app$suffix.png"
             }
