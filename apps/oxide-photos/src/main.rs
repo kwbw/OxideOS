@@ -260,6 +260,10 @@ impl Photos {
                 .frame(bar(ctx))
                 .show(ctx, |ui| {
                     ui.horizontal_wrapped(|ui| {
+                        if ui.max_rect().width() < 630. {
+                            ui.spacing_mut().item_spacing.x = 4.;
+                            ui.spacing_mut().button_padding.x = 7.;
+                        }
                         if action(ui, "←", "Anterior", self.files.len() > 1).clicked() {
                             step = -1
                         }
@@ -286,18 +290,35 @@ impl Photos {
                             factor = 1.25
                         }
                         reset |= ui.button("Ajustar").clicked();
-                        if ui
-                            .button("↶")
-                            .on_hover_text("Shift + R · Girar a la izquierda")
-                            .clicked()
-                        {
-                            rotate = true;
-                            backwards = true;
+                        for left in [true, false] {
+                            let hint = if left {
+                                "Mayús + R · Girar a la izquierda"
+                            } else {
+                                "R · Girar a la derecha"
+                            };
+                            let r = ui.add(egui::Button::new("").min_size(vec2(32., 32.)));
+                            let c = r.rect.center();
+                            let sign = if left { -1. } else { 1. };
+                            let stroke = egui::Stroke::new(1.8, palette(ctx).text);
+                            let points = (0..=24)
+                                .map(|n| {
+                                    let a = 0.45 + n as f32 * 0.213;
+                                    c + vec2(sign * a.cos(), a.sin()) * 8.
+                                })
+                                .collect();
+                            ui.painter().add(egui::Shape::line(points, stroke));
+                            let end = c + vec2(sign * 6., -5.);
+                            ui.painter().line_segment([end, end - vec2(0., 5.)], stroke);
+                            ui.painter()
+                                .line_segment([end, end - vec2(sign * 5., 0.)], stroke);
+                            r.widget_info(|| {
+                                egui::WidgetInfo::labeled(egui::WidgetType::Button, true, hint)
+                            });
+                            if r.on_hover_text(hint).clicked() {
+                                rotate = true;
+                                backwards = left;
+                            }
                         }
-                        rotate |= ui
-                            .button("Girar")
-                            .on_hover_text("R · Girar vista 90°")
-                            .clicked();
                         if ui
                             .button("PNG")
                             .on_hover_text("Exportar copia con giro · Ctrl + S")
@@ -306,15 +327,12 @@ impl Photos {
                         {
                             self.export.start(ctx, &self.path, self.turns);
                         }
-                        if ui.available_width() < 130. {
-                            return;
-                        }
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.max_rect().width() >= 770. {
                             ui.label(
                                 RichText::new(format!("{} × {} px", size.x, size.y))
                                     .color(palette(ctx).muted),
                             );
-                        });
+                        }
                     });
                 });
             if rotate {

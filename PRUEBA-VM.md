@@ -45,7 +45,9 @@ Abre oxide-start.exe y busca CPU. Pulsa Enter y confirma que Monitor actualiza s
 - En Inicio alterna entre tema oscuro y claro. Cambia la escala y vuelve a abrir Files para comprobar que conserva el ajuste.
 - Abre Writer y escribe dos párrafos con acentos. Guarda una copia DOCX, ábrela desde Files y comprueba el contenido. Usa documentos sencillos de prueba.
 - En Browser abre dos pestañas con sitios de confianza, guarda una dirección y búscala en Favoritos después de reiniciar Browser. Prueba cancelar una descarga. Evita usar cuentas personales durante las pruebas.
-- Ejecuta `.\oxide-start.exe --bar` en PowerShell. Alterna entre las ventanas de Oxide y vuelve al escritorio normal al cerrar la barra.
+- Pulsa **Crystal Dock** en el lanzador o ejecuta `.\oxide-start.exe --dock`. La barra de Windows permanece disponible. Comprueba el hexágono (Inicio de Windows) y la lupa (búsqueda de Windows). Prueba a activar una ventana y a abrir otra con Mayús y clic.
+- La flecha del Dock abre Ventanas. El reloj abre Avisos. Prueba la casilla Opaco, cierra el panel con Esc y vuelve a abrirlo para salir con Salir. También puedes usar Alt + F4 con el Dock activo. Revisa el tema claro y el oscuro al 100 % y al 125 %.
+- En Files, Ctrl + F enfoca el filtro y Alt con las flechas izquierda, derecha y arriba recorre el historial o sube a la carpeta superior. En Photos, Mayús + R gira a la izquierda, + y − controlan el zoom y 1 muestra el tamaño original.
 
 Cierra las aplicaciones al terminar. Registra el commit de VERSION.txt, versión de Windows, hipervisor, GPU virtual, escala de pantalla y resultado por paso. Si no aparece la ventana, revisa la compatibilidad DirectX 12 de la GPU virtual. No cambies la protección de Windows para abrir la aplicación.
 ) { throw 'Formato incorrecto' }

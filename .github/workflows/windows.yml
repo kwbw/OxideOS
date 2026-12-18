@@ -134,6 +134,14 @@ jobs:
             throw 'Fallo en Browser'
           }
           if ((Get-Content browser-check.txt -Raw) -ne 'tabs bookmarks download OK') {throw 'Prueba incompleta'}
+      - name: Capturar escritorio Crystal y Browser solo en la VM desechable
+        shell: pwsh
+        env:
+          RUNNER_ENVIRONMENT: ${{ runner.environment }}
+        run: |
+          cargo run --release --locked -p oxide-files --example crystal
+          if ($LASTEXITCODE -ne 0) { throw 'Crystal wallpaper failed' }
+          ./.github/Capture-Crystal.ps1
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -162,5 +170,6 @@ jobs:
           if ((Get-Content portable/VERSION.txt) -ne $env:GITHUB_SHA) {throw 'Wrong revision'}
           ./tools/Test-OxidePackage.ps1
           ./tools/Test-OxideOpenWith.ps1
+          ./tools/Test-OxideShortcuts.ps1
           $verified = Start-Process -FilePath (Resolve-Path portable/oxide-start.exe).Path -ArgumentList '--verify' -WindowStyle Hidden -Wait -PassThru
           if ($verified.ExitCode -ne 0) {throw 'Package diagnostics failed'}
