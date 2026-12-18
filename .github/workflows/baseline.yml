@@ -1,0 +1,31 @@
+name: Oxide Baseline
+on:
+  push:
+    paths:
+      - 'tools/Measure-Oxide.ps1'
+      - '.github/workflows/baseline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Medir el sistema antes de abrir aplicaciones
+        shell: powershell
+        run: |
+          ./tools/Measure-Oxide.ps1 -Scenario baseline -Samples 15 -Output baseline.json
+          $data=Get-Content baseline.json -Raw|ConvertFrom-Json
+          if ($data.samples.Count -ne 15 -or $data.memoryMiB -le 0) {throw 'Missing measurements'}
+          foreach ($sample in $data.samples) {
+            if ($sample.cpuPercent -lt 0 -or $sample.cpuPercent -gt 100 -or $sample.usedMiB -le 0 -or $sample.oxideCount -ne 0){ throw 'Invalid sample' }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Oxide-VM-Baseline
+          path: baseline.json
+          if-no-files-found: error
