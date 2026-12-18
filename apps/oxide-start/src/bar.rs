@@ -287,7 +287,7 @@ impl eframe::App for Bar {
  if ui.button("Avisos").on_hover_text(&self.notice).clicked(){self.change(ctx,1)}
  ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{
  if ui.button("Salir").clicked(){ctx.send_viewport_cmd(egui::ViewportCommand::Close)}
- let clock=unsafe{GetLocalTime()};ui.label(format!("{:02}:{:02}",clock.wHour,clock.wMinute));
+ let mut clock=SYSTEMTIME::default(); unsafe { GetLocalTime(&mut clock); }ui.label(format!("{:02}:{:02}",clock.wHour,clock.wMinute));
  if ui.available_width()>140.{ui.add(egui::Label::new(RichText::new(&self.notice).color(palette(ctx).muted)).truncate());}
  });
  });
