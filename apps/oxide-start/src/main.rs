@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod bar;
 mod diagnostic;
-use egui::{Color32, Context, RichText, vec2};
+use egui::{Context, RichText, vec2};
 use oxide_ui::*;
 use std::{
     path::{Path, PathBuf},
@@ -222,60 +222,14 @@ impl Start {
                                     },
                                 );
                                 let c = rect.center_top() + vec2(0., 42.);
-                                match i {
-                                    0 | 3 => folder(ui, c, 42.),
-                                    2 => {
-                                        p.rect_filled(
-                                            egui::Rect::from_center_size(c, vec2(48., 36.)),
-                                            8,
-                                            BLUE,
-                                        );
-                                        let points = [
-                                            (-18., 3.),
-                                            (-10., 3.),
-                                            (-5., -9.),
-                                            (2., 11.),
-                                            (8., -3.),
-                                            (12., 3.),
-                                            (18., 3.),
-                                        ]
-                                        .map(|(x, y)| c + vec2(x, y));
-                                        p.add(egui::Shape::line(
-                                            points.to_vec(),
-                                            (2., Color32::WHITE),
-                                        ));
-                                    }
-                                    6 => {
-                                        p.rect_filled(
-                                            egui::Rect::from_center_size(c, vec2(34., 42.)),
-                                            5,
-                                            Color32::from_rgb(27, 87, 192),
-                                        );
-                                        for y in [-9., -3., 3., 9.] {
-                                            p.line_segment(
-                                                [
-                                                    c + vec2(-10., y),
-                                                    c + vec2(if y == 9. { 3. } else { 10. }, y),
-                                                ],
-                                                (2., Color32::WHITE),
-                                            );
-                                        }
-                                    }
-                                    7 => {
-                                        p.circle_filled(c, 20., Color32::from_rgb(0, 140, 143));
-                                        p.circle_stroke(c, 14., (1.5, Color32::WHITE));
-                                        p.line_segment(
-                                            [c - vec2(14., 0.), c + vec2(14., 0.)],
-                                            (1.5, Color32::WHITE),
-                                        );
-                                        p.add(egui::epaint::EllipseShape::stroke(
-                                            c,
-                                            vec2(6., 14.),
-                                            (1.5, Color32::WHITE),
-                                        ));
-                                    }
-                                    _ => photo_mark(ui, c, 40.),
-                                }
+                                let icon = match i {
+                                    0 | 3 => Glyph::Files,
+                                    2 => Glyph::Monitor,
+                                    6 => Glyph::Writer,
+                                    7 => Glyph::Browser,
+                                    _ => Glyph::Photos,
+                                };
+                                glyph(ui, icon, c, 48.);
                                 for (text, y, size, col) in [
                                     (t.title, 83., 16., palette(ctx).text),
                                     (t.description, 106., 12., palette(ctx).muted),
@@ -399,6 +353,7 @@ fn main() -> eframe::Result {
         "Oxide Inicio",
         eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default()
+                .with_icon(app_icon(Glyph::Start))
                 .with_inner_size([830., 510.])
                 .with_min_inner_size([630., 460.]),
             ..Default::default()

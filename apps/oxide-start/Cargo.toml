@@ -1,4 +1,5 @@
 [package]
+build = "../../crates/oxide-ui/icon-build.rs"
 name = "oxide-start"
 version = "0.1.0"
 edition = "2024"

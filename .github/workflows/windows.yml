@@ -38,6 +38,17 @@ jobs:
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Path portable | Out-Null
           Copy-Item target/release/oxide-browser.exe,target/release/oxide-writer.exe,target/release/oxide-files.exe,target/release/oxide-photos.exe,target/release/oxide-monitor.exe,target/release/oxide-start.exe,PRUEBA-VM.md portable
+          Add-Type -AssemblyName System.Drawing
+          New-Item -ItemType Directory -Path captures/icons -Force | Out-Null
+          $icons = foreach ($exe in Get-ChildItem portable/*.exe) {
+            $icon = [Drawing.Icon]::ExtractAssociatedIcon($exe.FullName)
+            $bitmap = $icon.ToBitmap()
+            $file = Join-Path (Resolve-Path captures/icons).Path ($exe.BaseName+'.png')
+            try { $bitmap.Save($file,[Drawing.Imaging.ImageFormat]::Png) }
+            finally { $bitmap.Dispose(); $icon.Dispose() }
+            (Get-FileHash $file).Hash
+          }
+          if (@($icons | Sort-Object -Unique).Count -ne 6) { throw 'Faltan iconos Crystal' }
           cargo run --release --locked -p oxide-files --example charts -- portable/Muestras
           if ($LASTEXITCODE -ne 0) { throw 'Falló la generación de patrones' }
           if (@(Get-ChildItem portable/Muestras -Recurse -Filter *.png).Count -ne 3) { throw 'Faltan muestras' }

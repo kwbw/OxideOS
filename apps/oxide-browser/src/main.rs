@@ -430,6 +430,7 @@ fn main() -> eframe::Result {
         "Oxide Browser",
         eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default()
+                .with_icon(app_icon(Glyph::Browser))
                 .with_inner_size([1060., 720.])
                 .with_min_inner_size([820., 460.]),
             ..Default::default()

@@ -593,6 +593,7 @@ impl Files {
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
+            .with_icon(app_icon(Glyph::Files))
             .with_inner_size([1060., 700.])
             .with_min_inner_size([740., 510.]),
         ..Default::default()

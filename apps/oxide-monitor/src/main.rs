@@ -380,6 +380,7 @@ fn main() -> eframe::Result {
         "Oxide Monitor",
         eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default()
+                .with_icon(app_icon(Glyph::Monitor))
                 .with_inner_size([920., 680.])
                 .with_min_inner_size([670., 480.]),
             ..Default::default()

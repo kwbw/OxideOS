@@ -225,6 +225,7 @@ fn main() -> eframe::Result {
         "Oxide Writer",
         eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default()
+                .with_icon(app_icon(Glyph::Writer))
                 .with_inner_size([860., 690.])
                 .with_min_inner_size([680., 430.]),
             ..Default::default()

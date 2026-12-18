@@ -420,6 +420,7 @@ impl Photos {
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
+            .with_icon(app_icon(Glyph::Photos))
             .with_inner_size([1040., 720.])
             .with_min_inner_size([620., 430.]),
         ..Default::default()

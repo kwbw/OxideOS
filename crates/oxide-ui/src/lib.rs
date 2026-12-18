@@ -1,13 +1,42 @@
+mod crystal;
+pub use crystal::Glyph;
+pub fn app_icon(g: Glyph) -> egui::IconData {
+    egui::IconData {
+        rgba: g.rgba(64),
+        width: 64,
+        height: 64,
+    }
+}
+pub fn glyph(ui: &Ui, g: Glyph, c: Pos2, w: f32) {
+    let key = egui::Id::new(("crystal-icon", g));
+    let tex = ui
+        .ctx()
+        .data(|d| d.get_temp::<egui::TextureHandle>(key))
+        .unwrap_or_else(|| {
+            let image = egui::ColorImage::from_rgba_unmultiplied([96, 96], &g.rgba(96));
+            let handle =
+                ui.ctx()
+                    .load_texture(format!("{g:?}"), image, egui::TextureOptions::LINEAR);
+            ui.ctx().data_mut(|d| d.insert_temp(key, handle.clone()));
+            handle
+        });
+    ui.painter().image(
+        tex.id(),
+        egui::Rect::from_center_size(c, Vec2::splat(w)),
+        egui::Rect::from_min_max(egui::pos2(0., 0.), egui::pos2(1., 1.)),
+        Color32::WHITE,
+    );
+}
 mod appearance;
 pub use appearance::{Preferences, palette};
 use egui::{
     Button, Color32, Context, Frame, Margin, Pos2, Response, RichText, Stroke, Ui, Vec2, vec2,
 };
-pub const BLUE: Color32 = Color32::from_rgb(0, 103, 192);
-pub const INK: Color32 = Color32::from_rgb(28, 42, 62);
-pub const MUTED: Color32 = Color32::from_rgb(78, 98, 122);
-pub const SURFACE: Color32 = Color32::from_rgb(246, 250, 255);
-pub const CANVAS: Color32 = Color32::from_rgb(230, 240, 253);
+pub const BLUE: Color32 = Color32::from_rgb(0, 112, 120);
+pub const INK: Color32 = Color32::from_rgb(14, 43, 51);
+pub const MUTED: Color32 = Color32::from_rgb(59, 92, 101);
+pub const SURFACE: Color32 = Color32::from_rgb(239, 250, 249);
+pub const CANVAS: Color32 = Color32::from_rgb(213, 240, 240);
 pub fn fluent(ctx: &Context) {
     Preferences::load().apply(ctx);
 }
@@ -79,41 +108,10 @@ pub fn action(ui: &mut Ui, label: &str, hint: &str, enabled: bool) -> Response {
     r.on_hover_text(hint)
 }
 pub fn photo_mark(ui: &Ui, c: Pos2, size: f32) {
-    let p = ui.painter();
-    let pt = |x, y| c + vec2(x, y) * size;
-    p.rect_filled(
-        egui::Rect::from_center_size(c, Vec2::splat(size)),
-        size * 0.21,
-        Color32::from_rgb(66, 169, 252),
-    );
-    p.circle_filled(pt(0.21, -0.23), size * 0.09, Color32::WHITE);
-    for (x, y, col) in [
-        (-0.17, -0.16, BLUE),
-        (0.16, 0.02, Color32::from_rgb(30, 77, 176)),
-    ] {
-        p.add(egui::Shape::convex_polygon(
-            vec![pt(x - 0.31, 0.36), pt(x, y), pt(x + 0.31, 0.36)],
-            col,
-            Stroke::NONE,
-        ));
-    }
+    glyph(ui, Glyph::Photos, c, size);
 }
-
-/// Layered folder glyph for the navigation rail and the file grid.
 pub fn folder(ui: &Ui, c: Pos2, w: f32) {
-    let p = ui.painter();
-    let rect = |x: f32, y: f32, a: f32, b: f32| {
-        egui::Rect::from_min_size(c + vec2(x, y) * w, vec2(a, b) * w)
-    };
-    let amber = Color32::from_rgb(232, 148, 16);
-    p.rect_filled(rect(-0.49, -0.38, 0.46, 0.27), w * 0.07, amber);
-    p.rect_filled(rect(-0.49, -0.26, 0.98, 0.62), w * 0.08, amber);
-    p.rect_filled(rect(-0.43, -0.19, 0.86, 0.35), w * 0.04, Color32::WHITE);
-    p.rect_filled(
-        rect(-0.5, -0.12, 1., 0.51),
-        w * 0.07,
-        Color32::from_rgb(255, 196, 56),
-    );
+    glyph(ui, Glyph::Files, c, w);
 }
 
 /// Render verification is compiled only into the VM test binaries.
