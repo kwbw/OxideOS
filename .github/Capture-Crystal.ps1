@@ -10,6 +10,8 @@ public class CrystalGuest {
  public static extern bool IsWindowVisible(IntPtr window);
  [DllImport("user32.dll",CharSet=CharSet.Unicode)]
  public static extern IntPtr FindWindow(string cls,string title);
+ [DllImport("user32.dll",EntryPoint="FindWindowW",CharSet=CharSet.Unicode)]
+ public static extern IntPtr FindByClass(string cls,IntPtr title);
  [DllImport("user32.dll")]
  public static extern bool ShowWindow(IntPtr window,int mode);
  [DllImport("user32.dll",CharSet=CharSet.Unicode)]
@@ -42,8 +44,7 @@ $bundle=(Get-Item portable).FullName
 $argsLinks=@{Package=$bundle;ExpectedHash=(Get-FileHash portable/PACKAGE.sha256).Hash}
 $old=(Get-ItemProperty 'HKCU:\Control Panel\Desktop').WallPaper
 $apps=@()
-$taskbar=[CrystalGuest]::FindWindow('Shell_TrayWnd',$null)
-if($taskbar -eq [IntPtr]::Zero){$taskbar=[CrystalGuest]::FindWindow('Shell_TrayWnd','')}
+$taskbar=[CrystalGuest]::FindByClass('Shell_TrayWnd',[IntPtr]::Zero)
 if(![CrystalGuest]::IsWindowVisible($taskbar)){throw 'Expected native taskbar at startup'}
 # Keep the runner's pre-existing System Properties dialog out of the frame.
 $dialog=[CrystalGuest]::FindWindow('#32770','System Properties')
@@ -72,4 +73,23 @@ try {
  ./tools/Oxide-Shortcuts.ps1 Remove @argsLinks
  for($i=0;$i -lt 30 -and ![CrystalGuest]::IsWindowVisible($taskbar);$i++){Start-Sleep -Milliseconds 150}
  if(![CrystalGuest]::IsWindowVisible($taskbar)){throw 'Taskbar was not restored'}
+}
+
+# Exercise both the opt-out and recovery after abrupt termination.
+foreach($mode in '--companion','--dock'){
+ $instance=Start-Process -FilePath "$bundle\oxide-start.exe" -ArgumentList $mode -WindowStyle Normal -PassThru
+ try{
+  Start-Sleep 5
+  if($instance.HasExited){throw "Unexpected exit in $mode"}
+  $expectedVisible=$mode -eq '--companion'
+  if([CrystalGuest]::IsWindowVisible($taskbar) -ne $expectedVisible){throw "Wrong visibility for $mode"}
+ }finally{
+  if(!$instance.HasExited){
+   if($mode -eq '--dock'){$instance.Kill()}else{[void]$instance.CloseMainWindow()}
+   if(!$instance.WaitForExit(5000)){throw 'Test Dock did not exit'}
+  }
+ }
+ for($i=0;$i -lt 40 -and ![CrystalGuest]::IsWindowVisible($taskbar);$i++){Start-Sleep -Milliseconds 150}
+ if(![CrystalGuest]::IsWindowVisible($taskbar)){throw "Recovery failed in $mode"}
+ "Verified taskbar recovery for $mode"
 }
