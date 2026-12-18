@@ -15,6 +15,7 @@ El porcentaje es una estimación del alcance entregado. Cada punto vale un punto
 | Writer 0.1 | +3 por apertura, edición y copia de DOCX básicos | 49 % | [26 pruebas, comprobación XML y capturas de Writer](https://github.com/kwbw/OxideOS/actions/runs/50310895309) |
 | Medios UEFI experimentales | +0 hasta comprobar medios oficiales | 49 % | [Generación y montaje con datos sintéticos](https://github.com/kwbw/OxideOS/actions/runs/50311892134) |
 | Browser 0.1 | +3 por pestañas, favoritos y descarga confirmada | 52 % | [Pruebas en Windows con servidor local](https://github.com/kwbw/OxideOS/actions/runs/50311581545) |
+| Galería | +0 por documentación visual | 52 % | [Inicio, Files, Photos y Writer en VM](README.md#capturas-de-la-vm) |
 
 ## Hitos con su valor en puntos
 

@@ -22,6 +22,16 @@ La meta es una edición personalizada de Windows que se pueda construir, instala
 
 [Consultar los hitos, el historial y el criterio de puntuación](PROGRESO.md)
 
+## Capturas de la VM
+
+| Inicio con las seis aplicaciones | Files con miniaturas |
+| --- | --- |
+| ![Inicio](docs/previews/light-start.png) | ![Files](docs/previews/light-files.png) |
+| **Photos en oscuro** | **Writer en oscuro** |
+| ![Photos](docs/previews/dark-photos.png) | ![Writer](docs/previews/dark-writer.png) |
+
+[Ventanas capturadas durante las pruebas con archivos de muestra](https://github.com/kwbw/OxideOS/actions/runs/50311581545)
+
 ## Descarga para Windows x64
 
 En [GitHub Actions](https://github.com/kwbw/OxideOS/actions/workflows/windows.yml), abre una ejecución correcta y busca **Oxide-Desktop-Windows-x64** en Artifacts. Es una compilación de desarrollo sin firma. Para evaluarla, usa una máquina virtual de Windows. No requiere cambiar el escritorio ni las asociaciones de archivos.
