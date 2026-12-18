@@ -134,6 +134,11 @@ impl Photos {
 }
 impl eframe::App for Photos {
     fn update(&mut self, ctx: &Context, _: &mut eframe::Frame) {
+        self.draw(ctx);
+    }
+}
+impl Photos {
+    fn draw(&mut self, ctx: &Context) {
         self.poll(ctx);
         let idle = self.pending.is_none();
         let mut pick = idle && ctx.input(|i| i.modifiers.ctrl && i.key_pressed(Key::O));
@@ -339,5 +344,52 @@ mod tests {
             .unwrap();
         out.set_position(0);
         assert_eq!(decode(out).unwrap().size, [7, 3])
+    }
+    #[test]
+    fn draw_and_navigate_without_native_window() {
+        let ctx = Context::default();
+        fluent(&ctx);
+        let mut app = Photos::default();
+        let frame = |app: &mut Photos| {
+            let input = egui::RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    vec2(620., 430.),
+                )),
+                ..Default::default()
+            };
+            let output = ctx.run(input, |ctx| app.draw(ctx));
+            assert!(!output.shapes.is_empty());
+        };
+        frame(&mut app);
+        let dir = std::env::temp_dir().join(format!("oxide-photos-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        for name in ["B.png", "Árbol.png"] {
+            image::DynamicImage::new_rgb8(12, 8)
+                .save(dir.join(name))
+                .unwrap();
+        }
+        let wait = |app: &mut Photos| {
+            let until = std::time::Instant::now() + std::time::Duration::from_secs(10);
+            while app.pending.is_some() {
+                assert!(std::time::Instant::now() < until);
+                std::thread::sleep(std::time::Duration::from_millis(10));
+                frame(app);
+            }
+            assert_eq!(app.pic.as_ref().unwrap().size(), [12, 8]);
+        };
+        app.open(&ctx, dir.join("B.png"));
+        wait(&mut app);
+        assert_eq!(app.files.len(), 2);
+        app.step(&ctx, -1);
+        wait(&mut app);
+        assert!(app.path.ends_with("Árbol.png"));
+        app.step(&ctx, 1);
+        wait(&mut app);
+        assert!(app.path.ends_with("B.png"));
+        for name in ["B.png", "Árbol.png"] {
+            fs::remove_file(dir.join(name)).unwrap();
+        }
+        fs::remove_dir(dir).unwrap();
     }
 }
