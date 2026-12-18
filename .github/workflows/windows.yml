@@ -45,6 +45,11 @@ jobs:
             "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)"
           } | Set-Content portable/SHA256SUMS.txt
           if (@(Get-Content portable/SHA256SUMS.txt).Count -ne 4) { throw 'Falta un ejecutable' }
+          $digest = ./tools/New-OxideManifest.ps1
+          "SHA-256 de PACKAGE.sha256 · $digest" >> $env:GITHUB_STEP_SUMMARY
+      - name: Probar instalación y reversión de paquetes
+        shell: powershell
+        run: ./tools/Test-OxidePackage.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: Oxide-Desktop-Windows-x64
