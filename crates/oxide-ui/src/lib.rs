@@ -128,6 +128,17 @@ pub fn vm_frame(ctx: &Context, name: &str, ready: bool) -> bool {
     if std::env::var("OXIDE_VM_CHECK").as_deref() != Ok("1") {
         return false;
     }
+    if matches!(name, "files" | "photos") && ctx.style().visuals.dark_mode {
+        let first = ctx.data_mut(|d| {
+            !std::mem::replace(
+                d.get_temp_mut_or_default::<bool>(egui::Id::new("compact-vm")),
+                true,
+            )
+        });
+        if first {
+            ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(egui::vec2(550., 420.)));
+        }
+    }
     if let Some(frame) = ctx.input(|i| {
         i.events.iter().find_map(|e| match e {
             egui::Event::Screenshot { image, .. } => Some(image.clone()),

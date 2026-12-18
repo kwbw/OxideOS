@@ -84,6 +84,9 @@ struct Photos {
     fullscreen: bool,
     export: export::Export,
 }
+fn turned(current: u8, counterclockwise: bool) -> u8 {
+    (current + if counterclockwise { 3 } else { 1 }) % 4
+}
 fn oriented(size: Vec2, turns: u8) -> Vec2 {
     if turns % 2 == 1 {
         vec2(size.y, size.x)
@@ -196,11 +199,16 @@ impl Photos {
                 ui.horizontal(|ui| {
                     let (r, _) = ui.allocate_exact_size(Vec2::splat(28.), egui::Sense::hover());
                     photo_mark(ui, r.center(), 26.);
-                    ui.label(RichText::new("Oxide Photos").strong().size(17.));
+                    let compact = ui.available_width() < 575.;
+                    if !compact {
+                        ui.label(RichText::new("Oxide Photos").strong().size(17.));
+                    }
                     ui.separator();
                     if ui
                         .button(if self.fullscreen {
                             "Salir"
+                        } else if compact {
+                            "F11"
                         } else {
                             "Pantalla completa"
                         })
@@ -229,16 +237,29 @@ impl Photos {
                 });
             });
         self.export.status(ctx);
-        let mut factor = 1.0;
+        let mut factor = ctx.input(|i| {
+            if i.key_pressed(Key::Plus) || i.key_pressed(Key::Equals) {
+                1.25
+            } else if i.key_pressed(Key::Minus) {
+                0.8
+            } else {
+                1.
+            }
+        });
+        if ctx.input(|i| i.key_pressed(Key::Num1)) {
+            self.zoom = Some(1.);
+            self.pan = Vec2::ZERO;
+        }
+        let mut backwards = ctx.input(|i| i.modifiers.shift);
         let mut reset = ctx.input(|i| i.key_pressed(Key::Num0));
         let mut rotate = ctx.input(|i| i.key_pressed(Key::R));
         if let Some(pic) = &self.pic {
-            let size = pic.size_vec2();
+            let size = oriented(pic.size_vec2(), self.turns);
             let mut step = 0;
             egui::TopBottomPanel::bottom("tools")
                 .frame(bar(ctx))
                 .show(ctx, |ui| {
-                    ui.horizontal(|ui| {
+                    ui.horizontal_wrapped(|ui| {
                         if action(ui, "←", "Anterior", self.files.len() > 1).clicked() {
                             step = -1
                         }
@@ -265,6 +286,14 @@ impl Photos {
                             factor = 1.25
                         }
                         reset |= ui.button("Ajustar").clicked();
+                        if ui
+                            .button("↶")
+                            .on_hover_text("Shift + R · Girar a la izquierda")
+                            .clicked()
+                        {
+                            rotate = true;
+                            backwards = true;
+                        }
                         rotate |= ui
                             .button("Girar")
                             .on_hover_text("R · Girar vista 90°")
@@ -289,7 +318,7 @@ impl Photos {
                     });
                 });
             if rotate {
-                self.turns = (self.turns + 1) % 4;
+                self.turns = turned(self.turns, backwards);
                 self.pan = Vec2::ZERO;
                 self.zoom = None;
             }
@@ -413,6 +442,10 @@ mod tests {
     use super::*;
     #[test]
     fn rotation_and_zoom() {
+        assert_eq!(turned(0, true), 3);
+        for n in 0..4 {
+            assert_eq!(turned(turned(n, true), false), n);
+        }
         let size = vec2(800., 600.);
         assert_eq!(oriented(size, 1), vec2(600., 800.));
         assert_eq!(oriented(size, 2), size);

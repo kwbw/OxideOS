@@ -228,8 +228,20 @@ impl Files {
         self.poll();
         self.previews.poll(ctx);
         let busy = self.pending.is_some();
-        let mut visit = None;
         let mut open = None;
+        let mut visit = None;
+        if !busy && self.draft.is_none() && self.recursive.is_none() {
+            if ctx.input(|i| i.modifiers.alt && i.key_pressed(Key::ArrowLeft)) {
+                visit = self.hist.back.last().cloned().map(|p| (p, Visit::Back));
+            } else if ctx.input(|i| i.modifiers.alt && i.key_pressed(Key::ArrowRight)) {
+                visit = self.hist.next.last().cloned().map(|p| (p, Visit::Forward));
+            } else if ctx.input(|i| i.modifiers.alt && i.key_pressed(Key::ArrowUp)) {
+                visit = self.hist.here.parent().map(|p| (p.to_owned(), Visit::New));
+            } else if !ctx.wants_keyboard_input() && ctx.input(|i| i.key_pressed(Key::Enter)) {
+                open = self.selected;
+            }
+        }
+
         let mut refresh = ctx.input(|i| i.key_pressed(Key::F5));
         egui::TopBottomPanel::top("nav")
             .frame(bar(ctx))
@@ -237,7 +249,9 @@ impl Files {
                 ui.horizontal(|ui| {
                     let (r, _) = ui.allocate_exact_size(vec2(30., 32.), egui::Sense::hover());
                     folder(ui, r.center(), 26.);
-                    ui.label(RichText::new("Oxide Files").size(17.).strong());
+                    if ui.available_width() > 525. {
+                        ui.label(RichText::new("Oxide Files").size(17.).strong());
+                    }
                     ui.separator();
                     if action(ui, "←", "Atrás", !busy && !self.hist.back.is_empty()).clicked() {
                         visit = self.hist.back.last().cloned().map(|p| (p, Visit::Back))
@@ -251,7 +265,14 @@ impl Files {
                     {
                         visit = self.hist.here.parent().map(|p| (p.to_owned(), Visit::New))
                     }
-                    refresh |= ui.button("Actualizar").on_hover_text("F5").clicked();
+                    refresh |= ui
+                        .button(if ui.available_width() < 245. {
+                            "F5"
+                        } else {
+                            "Actualizar"
+                        })
+                        .on_hover_text("Actualizar · F5")
+                        .clicked();
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui
                             .add_enabled_ui(!busy, |ui| primary(ui, "Elegir carpeta"))
@@ -265,8 +286,9 @@ impl Files {
                     });
                 });
                 ui.horizontal(|ui| {
+                    let search_width = (ui.available_width() * 0.3).clamp(108., 208.);
                     let field = ui.add_sized(
-                        [ui.available_width() - 347., 32.],
+                        [(ui.available_width() - search_width - 139.).max(96.), 32.],
                         egui::TextEdit::singleline(&mut self.address).hint_text("Ruta de carpeta"),
                     );
                     if ctx.input(|i| i.modifiers.ctrl && i.key_pressed(Key::L)) {
@@ -279,14 +301,23 @@ impl Files {
                         let path = self.hist.here.join(self.address.trim().trim_matches('"'));
                         visit = Some((path, Visit::New));
                     }
-                    if ui
-                        .add_sized(
-                            [208., 32.],
-                            egui::TextEdit::singleline(&mut self.search)
-                                .hint_text("Buscar en esta carpeta"),
-                        )
-                        .changed()
-                    {
+                    let search_id = ui.make_persistent_id("filter");
+                    let clear = ui.memory(|m| m.has_focus(search_id))
+                        && ctx.input(|i| i.key_pressed(Key::Escape));
+                    let search = ui.add_sized(
+                        [search_width, 32.],
+                        egui::TextEdit::singleline(&mut self.search)
+                            .id(search_id)
+                            .hint_text("Buscar · Ctrl + F"),
+                    );
+                    if ctx.input(|i| i.modifiers.ctrl && i.key_pressed(Key::F)) {
+                        search.request_focus();
+                    }
+
+                    if clear {
+                        self.search.clear();
+                    }
+                    if search.changed() || clear {
                         self.selected = None;
                         self.reset_scroll = true;
                     }
@@ -350,43 +381,45 @@ impl Files {
                     }
                 });
             });
-        egui::SidePanel::left("rail")
-            .resizable(false)
-            .exact_width(165.)
-            .frame(egui::Frame::new().fill(palette(ctx).base).inner_margin(12))
-            .show(ctx, |ui| {
-                ui.add_space(8.);
-                ui.label(
-                    RichText::new("Acceso rápido")
-                        .strong()
-                        .color(palette(ctx).muted),
-                );
-                ui.add_space(6.);
-                for (label, sub) in [
-                    ("Inicio", ""),
-                    ("Escritorio", "Desktop"),
-                    ("Documentos", "Documents"),
-                    ("Imágenes", "Pictures"),
-                    ("Descargas", "Downloads"),
-                    ("Música", "Music"),
-                    ("Vídeos", "Videos"),
-                ] {
-                    let path = home().join(sub);
-                    let b = egui::Button::new(RichText::new(label).size(15.))
-                        .selected(path == self.hist.here);
-                    if ui
-                        .add_sized([140., 36.], b)
-                        .on_hover_text(path.display().to_string())
-                        .clicked()
-                    {
-                        visit = Some((path, Visit::New))
+        if ctx.available_rect().width() >= 710. {
+            egui::SidePanel::left("rail")
+                .resizable(false)
+                .exact_width(165.)
+                .frame(egui::Frame::new().fill(palette(ctx).base).inner_margin(12))
+                .show(ctx, |ui| {
+                    ui.add_space(8.);
+                    ui.label(
+                        RichText::new("Acceso rápido")
+                            .strong()
+                            .color(palette(ctx).muted),
+                    );
+                    ui.add_space(6.);
+                    for (label, sub) in [
+                        ("Inicio", ""),
+                        ("Escritorio", "Desktop"),
+                        ("Documentos", "Documents"),
+                        ("Imágenes", "Pictures"),
+                        ("Descargas", "Downloads"),
+                        ("Música", "Music"),
+                        ("Vídeos", "Videos"),
+                    ] {
+                        let path = home().join(sub);
+                        let b = egui::Button::new(RichText::new(label).size(15.))
+                            .selected(path == self.hist.here);
+                        if ui
+                            .add_sized([140., 36.], b)
+                            .on_hover_text(path.display().to_string())
+                            .clicked()
+                        {
+                            visit = Some((path, Visit::New))
+                        }
                     }
-                }
-            });
+                });
+        }
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(palette(ctx).card).inner_margin(16))
             .show(ctx, |ui| {
-                ui.horizontal(|ui| {
+                ui.horizontal_wrapped(|ui| {
                     if ui
                         .button(if self.reverse {
                             "Orden Z–A"
