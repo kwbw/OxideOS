@@ -372,6 +372,12 @@ mod tests {
     fn tray_callback() {
         let tray = Tray::new();
         assert_ne!(tray.window, 0);
+        if tray.installed {
+            assert!(tray.notify("Prueba de notificación de OxideOS"));
+            println!("Oxide tray add and notification accepted");
+        } else {
+            println!("Oxide tray unavailable in this session");
+        }
         unsafe {
             SendMessageW(tray.window as HWND, TRAY_EVENT, 1, WM_LBUTTONUP as isize);
         }

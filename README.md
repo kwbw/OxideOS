@@ -2,23 +2,23 @@
 
 [![Windows](https://github.com/kwbw/OxideOS/actions/workflows/windows.yml/badge.svg)](https://github.com/kwbw/OxideOS/actions/workflows/windows.yml)
 
-Aplicaciones en Rust para Windows. Inicio, Files, Photos y Monitor comparten una interfaz clara inspirada en Fluent. El paquete se ejecuta sin instalar. El [generador de medios](tools/MEDIA.md) está en fase experimental.
+Aplicaciones en Rust para Windows. Inicio, Files, Photos, Writer, Browser y Monitor comparten una interfaz clara inspirada en Fluent. El paquete se ejecuta sin instalar. El [generador de medios](tools/MEDIA.md) está en fase experimental.
 
-## Progreso hacia OxideOS 1.0 · 49 %
+## Progreso hacia OxideOS 1.0 · 52 %
 
-**█████████░░░░░░░░░░░** 49 de 100 puntos
+**██████████░░░░░░░░░░** 52 de 100 puntos
 
-La meta es una edición personalizada de Windows que se pueda construir, instalar y recuperar. Hoy hay cinco aplicaciones compiladas y probadas en una VM de Windows. Faltan el escritorio integrado, el instalador y la validación del sistema completo.
+La meta es una edición personalizada de Windows que se pueda construir, instalar y recuperar. Hoy hay seis aplicaciones compiladas y probadas en una VM de Windows. Faltan el escritorio integrado, el instalador y la validación del sistema completo.
 
 | Área | Puntos logrados | Máximo |
 | --- | ---: | ---: |
 | Base de Rust, Oxide UI y compilación | 8 | 10 |
-| Aplicaciones | 22 | 25 |
+| Aplicaciones | 25 | 25 |
 | Escritorio e integración | 12 | 20 |
 | Optimización y recuperación | 4 | 15 |
 | Construcción, instalación y actualizaciones | 3 | 15 |
 | Validación del sistema y lanzamiento | 0 | 15 |
-| **Total** | **49** | **100** |
+| **Total** | **52** | **100** |
 
 [Consultar los hitos, el historial y el criterio de puntuación](PROGRESO.md)
 
@@ -29,6 +29,12 @@ En [GitHub Actions](https://github.com/kwbw/OxideOS/actions/workflows/windows.ym
 Extrae todos los archivos en la misma carpeta de la VM. Files busca `oxide-photos.exe` junto a su propio ejecutable. Usa únicamente el paquete de una ejecución de confianza.
 
 El ZIP incluye [la guía para la VM local](PRUEBA-VM.md), dos imágenes de calibración y una cuadrícula en Muestras, los hashes de los ejecutables y el identificador del commit.
+
+## Oxide Browser · 0.1.0
+
+Navegador experimental en Rust con Microsoft Edge WebView2 Runtime. Admite hasta 16 pestañas, direcciones HTTP y HTTPS, búsquedas y favoritos locales. Las ventanas emergentes se bloquean. Para guardar una descarga se solicita de nuevo su URL tras confirmar el destino. Los enlaces de un solo uso y las descargas por formulario pueden fallar. Usa sitios de prueba sin credenciales.
+
+[Prueba con dos pestañas, favoritos y descarga local en Windows](https://github.com/kwbw/OxideOS/actions/runs/50311581545)
 
 ## Inicio y Monitor · 0.1.0
 
@@ -101,6 +107,6 @@ cargo test --workspace --locked --release
 cargo build --release --locked --workspace
 ~~~
 
-El flujo de Windows ejecuta ambos comandos en una VM de GitHub. Las pruebas incluyen formato, escalado, datos dañados, decodificación PNG, giro, zoom, historial, filtrado, recuperación de errores y navegación con una interfaz sin ventana nativa. Queda pendiente la evaluación visual en una sesión interactiva de VM y medir rendimiento.
+El flujo de Windows ejecuta ambos comandos en una VM de GitHub. Las pruebas incluyen formato, escalado, datos dañados, decodificación PNG, giro, zoom, historial, filtrado, recuperación de errores y navegación con una interfaz sin ventana nativa. La VM captura las ventanas en dos temas. Queda pendiente la evaluación manual en distintos hipervisores.
 
 Para contribuir, incluye versión de Windows, commit, pasos y resultados reproducibles. Usa imágenes sintéticas y elimina datos personales de los registros. La licencia del código propio queda pendiente de elección.

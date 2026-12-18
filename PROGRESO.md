@@ -13,6 +13,8 @@ El porcentaje es una estimación del alcance entregado. Cada punto vale un punto
 | Integración visual y búsqueda | +2 por temas y escala, +2 por búsqueda, +2 por ajustes y +2 por integración visual | 31 % | [21 pruebas y capturas de ventana en VM](https://github.com/kwbw/OxideOS/actions/runs/50308794766) · [Prueba de estructura de medios](https://github.com/kwbw/OxideOS/actions/runs/50308296584) |
 | Barra, Abrir con, referencia y paquetes | +5 por ventanas, +3 por asociaciones, +4 por inventario y medición, +3 por actualización reversible | 46 % | [23 pruebas y ensayo del paquete](https://github.com/kwbw/OxideOS/actions/runs/50309913277) · [Referencia de 15 muestras](https://github.com/kwbw/OxideOS/actions/runs/50310154810) |
 | Writer 0.1 | +3 por apertura, edición y copia de DOCX básicos | 49 % | [26 pruebas, comprobación XML y capturas de Writer](https://github.com/kwbw/OxideOS/actions/runs/50310895309) |
+| Medios UEFI experimentales | +0 hasta comprobar medios oficiales | 49 % | [Generación y montaje con datos sintéticos](https://github.com/kwbw/OxideOS/actions/runs/50311892134) |
+| Browser 0.1 | +3 por pestañas, favoritos y descarga confirmada | 52 % | [Pruebas en Windows con servidor local](https://github.com/kwbw/OxideOS/actions/runs/50311581545) |
 
 ## Hitos con su valor en puntos
 
@@ -33,7 +35,7 @@ El porcentaje es una estimación del alcance entregado. Cada punto vale un punto
 - [x] 3 · Crear, copiar, mover, renombrar y enviar a la papelera con pruebas de conflictos y cancelación.
 - [x] 2 · Photos exporta copias editadas preservando el original.
 - [x] 3 · Writer abre, edita y guarda un conjunto de documentos DOCX de referencia.
-- [ ] 3 · Navegador con pestañas, favoritos y descargas operativos.
+- [x] 3 · Navegador con pestañas, favoritos y descargas operativos.
 - [x] 2 · Monitor de procesos con mediciones de CPU y memoria.
 - [x] 2 · Búsqueda de archivos integrada con Files.
 - [x] 2 · Panel de configuración compartido con preferencias persistentes.

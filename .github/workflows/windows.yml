@@ -14,6 +14,8 @@ jobs:
   desktop:
     runs-on: windows-2025
     timeout-minutes: 35
+    outputs:
+      digest: ${{ steps.pack.outputs.digest }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -27,9 +29,10 @@ jobs:
             target/release/.fingerprint
           key: win-rust-v1-${{ hashFiles('Cargo.lock') }}
           restore-keys: win-rust-v1-
-      - run: cargo test --workspace --locked --release
+      - run: cargo test --workspace --locked --release -- --show-output
       - run: cargo build --release --locked --workspace
-      - name: Preparar paquete portátil para la VM
+      - id: pack
+        name: Preparar paquete portátil para la VM
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -46,6 +49,7 @@ jobs:
           } | Set-Content portable/SHA256SUMS.txt
           if (@(Get-Content portable/SHA256SUMS.txt).Count -ne 6) { throw 'Falta un ejecutable' }
           $digest = ./tools/New-OxideManifest.ps1
+          "digest=$digest" >> $env:GITHUB_OUTPUT
           "SHA-256 de PACKAGE.sha256 · $digest" >> $env:GITHUB_STEP_SUMMARY
       - name: Registro opcional y reversión de Abrir con
         shell: powershell
@@ -125,3 +129,25 @@ jobs:
           name: Oxide-VM-Capturas
           path: captures/
           if-no-files-found: warn
+
+  recovery:
+    needs: desktop
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Oxide-Desktop-Windows-x64
+          path: portable
+      - name: Verificar descarga y recuperación en una segunda VM
+        shell: powershell
+        env:
+          EXPECTED: ${{ needs.desktop.outputs.digest }}
+        run: |
+          if ((Get-FileHash portable/PACKAGE.sha256).Hash -ne $env:EXPECTED) {throw 'Wrong package'}
+          if ((Get-Content portable/VERSION.txt) -ne $env:GITHUB_SHA) {throw 'Wrong revision'}
+          ./tools/Test-OxidePackage.ps1
+          ./tools/Test-OxideOpenWith.ps1

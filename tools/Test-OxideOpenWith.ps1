@@ -26,3 +26,19 @@ if(($before -join '|') -cne ($after -join '|')){throw 'Registry not restored'}
 if((& $tool Status $bundle).Registered){throw 'Still registered'}
 if(Test-Path 'HKCU:\Software\Classes\OxideOS.Photos.1'){throw 'Unexpected ProgID'}
 'Verified all six extensions and removal'
+
+# Inject a throw in a disposable copy only. The original rollback handler runs.
+$source=Get-Content -LiteralPath $tool -Raw
+$statement='Set-OxideValue "$base\$path" $pair[0] $pair[1]'
+foreach($n in 1,4,8){
+ $probe=Join-Path $env:RUNNER_TEMP "partial-$n.ps1"
+ $fault=$statement+'; $count++; if($count -eq '+$n+'){throw "Injected write failure"}'
+ $source.Replace($statement,$fault).Replace('Set-OxideValue $journal',' $count=0; Set-OxideValue $journal') | Set-Content -LiteralPath $probe
+ try{& $probe Register $bundle;throw 'Missing failure'}
+ catch{if($_.Exception.Message -ne 'Injected write failure'){throw}}
+ if(($before -join '|') -cne (@(Get-OxideSnapshot) -join '|')){throw 'Partial registry state'}
+ if(Test-Path 'HKCU:\Software\Classes\OxideOS.Photos.1'){throw 'Leftover ProgID'}
+ & $tool Register $bundle
+ & $tool Remove $bundle
+ "Recovered after $n writes"
+}
