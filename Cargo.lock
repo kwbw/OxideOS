@@ -1906,6 +1906,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oxide-files"
+version = "0.1.0"
+dependencies = [
+ "eframe",
+ "egui",
+ "oxide-ui",
+ "rfd",
+]
+
+[[package]]
 name = "oxide-photos"
 version = "0.2.0"
 dependencies = [

@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/oxide-ui", "apps/oxide-photos"]
+members = ["crates/oxide-ui", "apps/oxide-photos", "apps/oxide-files"]
 resolver = "2"
 
 [workspace.dependencies]

@@ -1,0 +1,592 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+use egui::{Color32, Context, Key, RichText, vec2};
+use oxide_ui::*;
+use std::{
+    env, fs, io,
+    path::{Path, PathBuf},
+    sync::mpsc,
+};
+
+struct Entry {
+    path: PathBuf,
+    name: String,
+    key: String,
+    dir: bool,
+    photo: bool,
+    bytes: u64,
+}
+fn photo(path: &Path) -> bool {
+    matches!(
+        path.extension()
+            .unwrap_or_default()
+            .to_string_lossy()
+            .to_ascii_lowercase()
+            .as_str(),
+        "jpg" | "jpeg" | "png" | "webp" | "gif" | "bmp"
+    )
+}
+fn scan(path: &Path) -> io::Result<(Vec<Entry>, usize)> {
+    let mut entries = Vec::new();
+    let mut skipped = 0;
+    for item in fs::read_dir(path)? {
+        let Ok(file) = item else {
+            skipped += 1;
+            continue;
+        };
+        let Ok(meta) = file.metadata() else {
+            skipped += 1;
+            continue;
+        };
+        let path = file.path();
+        let name = file.file_name().to_string_lossy().into_owned();
+        entries.push(Entry {
+            key: name.to_lowercase(),
+            name,
+            dir: meta.is_dir(),
+            photo: meta.is_file() && photo(&path),
+            path,
+            bytes: meta.len(),
+        });
+    }
+    entries.sort_by(|a, b| b.dir.cmp(&a.dir).then(a.key.cmp(&b.key)));
+    Ok((entries, skipped))
+}
+fn home() -> PathBuf {
+    env::var_os("USERPROFILE")
+        .map(PathBuf::from)
+        .or_else(|| env::home_dir())
+        .unwrap_or_default()
+}
+#[derive(Clone, Copy)]
+enum Visit {
+    New,
+    Back,
+    Forward,
+    Refresh,
+}
+#[derive(Default)]
+struct History {
+    here: PathBuf,
+    back: Vec<PathBuf>,
+    next: Vec<PathBuf>,
+}
+impl History {
+    fn accept(&mut self, path: PathBuf, visit: Visit) {
+        if self.here == path {
+            return;
+        }
+        let old = std::mem::replace(&mut self.here, path);
+        if old.as_os_str().is_empty() {
+            return;
+        }
+        match visit {
+            Visit::Back => {
+                self.back.pop();
+                self.next.push(old);
+            }
+            Visit::Forward => {
+                self.next.pop();
+                self.back.push(old);
+            }
+            Visit::New => {
+                self.next.clear();
+                self.back.push(old);
+            }
+            Visit::Refresh => {}
+        }
+    }
+}
+type Scan = io::Result<(Vec<Entry>, usize)>;
+struct Pending {
+    path: PathBuf,
+    visit: Visit,
+    rx: mpsc::Receiver<Scan>,
+}
+#[derive(Default)]
+struct Files {
+    hist: History,
+    items: Vec<Entry>,
+    pending: Option<Pending>,
+    address: String,
+    search: String,
+    selected: Option<usize>,
+    error: String,
+    skipped: usize,
+    details: bool,
+    reverse: bool,
+    reset_scroll: bool,
+}
+impl Files {
+    fn go(&mut self, ctx: &Context, path: PathBuf, visit: Visit) {
+        if self.pending.is_some() {
+            return;
+        }
+        let (tx, rx) = mpsc::channel();
+        self.error.clear();
+        self.pending = Some(Pending {
+            path: path.clone(),
+            visit,
+            rx,
+        });
+        let ctx = ctx.clone();
+        std::thread::spawn(move || {
+            let _ = tx.send(scan(&path));
+            ctx.request_repaint();
+        });
+    }
+    fn poll(&mut self) {
+        let Some(job) = self.pending.as_ref() else {
+            return;
+        };
+        let result = match job.rx.try_recv() {
+            Ok(v) => v,
+            Err(mpsc::TryRecvError::Empty) => return,
+            Err(_) => Err(io::Error::other("Lectura interrumpida")),
+        };
+        match result {
+            Ok((files, skipped)) => {
+                self.hist.accept(job.path.clone(), job.visit);
+                self.address = self.hist.here.display().to_string();
+                self.items = files;
+                self.skipped = skipped;
+                if !matches!(job.visit, Visit::Refresh) {
+                    self.search.clear()
+                }
+                self.selected = None;
+                self.reset_scroll = true;
+            }
+            Err(e) => self.error = format!("No se pudo abrir {} · {e}", job.path.display()),
+        }
+        self.pending = None;
+    }
+    fn visible(&self) -> Vec<usize> {
+        let q = self.search.trim().to_lowercase();
+        let mut ids: Vec<_> = self
+            .items
+            .iter()
+            .enumerate()
+            .filter(|(_, e)| e.key.contains(&q))
+            .map(|(i, _)| i)
+            .collect();
+        if self.reverse {
+            let split = ids.partition_point(|&i| self.items[i].dir);
+            ids[..split].reverse();
+            ids[split..].reverse();
+        }
+        ids
+    }
+    fn open(&mut self, ctx: &Context, i: usize) {
+        let e = &self.items[i];
+        if e.dir {
+            self.go(ctx, e.path.clone(), Visit::New);
+            return;
+        }
+        if e.photo {
+            let result = env::current_exe().and_then(|exe| {
+                std::process::Command::new(exe.with_file_name("oxide-photos.exe"))
+                    .arg(&e.path)
+                    .spawn()
+            });
+            if let Err(err) = result {
+                self.error = format!("Coloca oxide-photos.exe junto a Oxide Files. {err}")
+            }
+        } else {
+            self.error =
+                "Esta versión abre carpetas e imágenes. Puedes copiar la ruta del archivo.".into()
+        }
+    }
+    fn draw(&mut self, ctx: &Context) {
+        self.poll();
+        let busy = self.pending.is_some();
+        let mut visit = None;
+        let mut open = None;
+        let mut refresh = ctx.input(|i| i.key_pressed(Key::F5));
+        egui::TopBottomPanel::top("nav")
+            .frame(bar())
+            .show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    let (r, _) = ui.allocate_exact_size(vec2(30., 32.), egui::Sense::hover());
+                    folder(ui, r.center(), 26.);
+                    ui.label(RichText::new("Oxide Files").size(17.).strong());
+                    ui.separator();
+                    if action(ui, "←", "Atrás", !busy && !self.hist.back.is_empty()).clicked() {
+                        visit = self.hist.back.last().cloned().map(|p| (p, Visit::Back))
+                    }
+                    if action(ui, "→", "Adelante", !busy && !self.hist.next.is_empty()).clicked()
+                    {
+                        visit = self.hist.next.last().cloned().map(|p| (p, Visit::Forward))
+                    }
+                    if action(ui, "↑", "Subir", !busy && self.hist.here.parent().is_some())
+                        .clicked()
+                    {
+                        visit = self.hist.here.parent().map(|p| (p.to_owned(), Visit::New))
+                    }
+                    refresh |= ui.button("Actualizar").on_hover_text("F5").clicked();
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui
+                            .add_enabled_ui(!busy, |ui| primary(ui, "Elegir carpeta"))
+                            .inner
+                            .clicked()
+                        {
+                            if let Some(p) = rfd::FileDialog::new().pick_folder() {
+                                visit = Some((p, Visit::New))
+                            }
+                        }
+                    });
+                });
+                ui.horizontal(|ui| {
+                    let field = ui.add_sized(
+                        [ui.available_width() - 224., 32.],
+                        egui::TextEdit::singleline(&mut self.address).hint_text("Ruta de carpeta"),
+                    );
+                    if ctx.input(|i| i.modifiers.ctrl && i.key_pressed(Key::L)) {
+                        field.request_focus()
+                    }
+                    if field.lost_focus()
+                        && ctx.input(|i| i.key_pressed(Key::Enter))
+                        && !self.address.trim().is_empty()
+                    {
+                        let path = self.hist.here.join(self.address.trim().trim_matches('"'));
+                        visit = Some((path, Visit::New));
+                    }
+                    if ui
+                        .add_sized(
+                            [208., 32.],
+                            egui::TextEdit::singleline(&mut self.search)
+                                .hint_text("Buscar en esta carpeta"),
+                        )
+                        .changed()
+                    {
+                        self.selected = None;
+                        self.reset_scroll = true;
+                    }
+                });
+            });
+        if refresh && !self.hist.here.as_os_str().is_empty() {
+            visit = Some((self.hist.here.clone(), Visit::Refresh))
+        }
+        let visible = self.visible();
+        egui::TopBottomPanel::bottom("status")
+            .frame(bar())
+            .show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    if busy {
+                        ui.spinner();
+                        ui.label("Leyendo carpeta…");
+                    } else {
+                        ui.label(format!(
+                            "{} de {} elementos",
+                            visible.len(),
+                            self.items.len()
+                        ));
+                    }
+                    if self.skipped > 0 {
+                        ui.label(format!("{} omitidos", self.skipped));
+                    }
+                    if let Some(i) = self.selected {
+                        let e = &self.items[i];
+                        ui.separator();
+                        if ui.button("Copiar ruta").clicked() {
+                            ctx.copy_text(e.path.display().to_string())
+                        }
+                        if e.dir || e.photo {
+                            if ui
+                                .button(if e.dir { "Abrir" } else { "Ver en Photos" })
+                                .clicked()
+                            {
+                                open = Some(i)
+                            }
+                        }
+                        ui.add(egui::Label::new(&e.name).truncate());
+                    }
+                });
+            });
+        egui::SidePanel::left("rail")
+            .resizable(false)
+            .exact_width(165.)
+            .frame(egui::Frame::new().fill(CANVAS).inner_margin(12))
+            .show(ctx, |ui| {
+                ui.add_space(8.);
+                ui.label(RichText::new("Acceso rápido").strong().color(MUTED));
+                ui.add_space(6.);
+                for (label, sub) in [
+                    ("Inicio", ""),
+                    ("Escritorio", "Desktop"),
+                    ("Documentos", "Documents"),
+                    ("Imágenes", "Pictures"),
+                    ("Descargas", "Downloads"),
+                    ("Música", "Music"),
+                    ("Vídeos", "Videos"),
+                ] {
+                    let path = home().join(sub);
+                    let b = egui::Button::new(RichText::new(label).size(15.))
+                        .selected(path == self.hist.here);
+                    if ui
+                        .add_sized([140., 36.], b)
+                        .on_hover_text(path.display().to_string())
+                        .clicked()
+                    {
+                        visit = Some((path, Visit::New))
+                    }
+                }
+            });
+        egui::CentralPanel::default()
+            .frame(egui::Frame::new().fill(Color32::WHITE).inner_margin(16))
+            .show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    if ui
+                        .button(if self.reverse {
+                            "Orden Z–A"
+                        } else {
+                            "Orden A–Z"
+                        })
+                        .clicked()
+                    {
+                        self.reverse = !self.reverse;
+                        self.reset_scroll = true;
+                        ctx.request_repaint()
+                    }
+                    if ui.selectable_label(!self.details, "Iconos").clicked() {
+                        self.details = false
+                    }
+                    if ui.selectable_label(self.details, "Lista").clicked() {
+                        self.details = true
+                    }
+                });
+                if !self.error.is_empty() {
+                    ui.horizontal(|ui| {
+                        if ui.button("Cerrar").clicked() {
+                            self.error.clear();
+                            self.address = self.hist.here.display().to_string()
+                        }
+                        ui.colored_label(Color32::from_rgb(154, 55, 39), &self.error);
+                    });
+                }
+                ui.separator();
+                if visible.is_empty() && !busy && self.error.is_empty() {
+                    ui.label(if self.search.is_empty() {
+                        "Carpeta vacía"
+                    } else {
+                        "Sin resultados"
+                    });
+                }
+                let width = ui.available_width() - 18.;
+                let cols = if self.details {
+                    1
+                } else {
+                    ((width / 144.) as usize).max(1)
+                };
+                let w = width / cols as f32 - 8.;
+                let h = if self.details { 38. } else { 109. };
+                let mut scroll = egui::ScrollArea::vertical();
+                if std::mem::take(&mut self.reset_scroll) {
+                    scroll = scroll.vertical_scroll_offset(0.);
+                }
+                scroll.show_rows(ui, h, visible.len().div_ceil(cols), |ui, rows| {
+                    for row in rows {
+                        ui.horizontal(|ui| {
+                            for &i in visible.iter().skip(row * cols).take(cols) {
+                                let e = &self.items[i];
+                                let (r, response) =
+                                    ui.allocate_exact_size(vec2(w, h), egui::Sense::click());
+                                if response.clicked() {
+                                    self.selected = Some(i);
+                                    self.error.clear()
+                                }
+                                if response.double_clicked() {
+                                    open = Some(i)
+                                }
+                                if self.selected == Some(i) || response.hovered() {
+                                    ui.painter().rect_filled(
+                                        r,
+                                        9,
+                                        if self.selected == Some(i) {
+                                            Color32::from_rgb(209, 232, 255)
+                                        } else {
+                                            SURFACE
+                                        },
+                                    );
+                                }
+                                response.on_hover_text(e.path.display().to_string());
+                                let (c, size) = if self.details {
+                                    (r.left_center() + vec2(21., 0.), 24.)
+                                } else {
+                                    (r.center_top() + vec2(0., 37.), 54.)
+                                };
+                                if e.dir {
+                                    folder(ui, c, size)
+                                } else if e.photo {
+                                    photo_mark(ui, c, size * 0.9)
+                                } else {
+                                    let p = ui.painter();
+                                    p.rect_filled(
+                                        egui::Rect::from_center_size(
+                                            c,
+                                            vec2(size * 0.76, size * 0.94),
+                                        ),
+                                        5,
+                                        CANVAS,
+                                    );
+                                    for k in -1..=1 {
+                                        let a = c + vec2(-size * 0.2, k as f32 * size * 0.16);
+                                        p.line_segment([a, a + vec2(size * 0.4, 0.)], (1.5, BLUE));
+                                    }
+                                }
+                                let label = if self.details {
+                                    if !e.dir {
+                                        ui.painter().text(
+                                            r.right_center() - vec2(10., 0.),
+                                            egui::Align2::RIGHT_CENTER,
+                                            format!("{} B", e.bytes),
+                                            egui::FontId::proportional(12.),
+                                            MUTED,
+                                        );
+                                    }
+                                    egui::Rect::from_min_max(
+                                        r.min + vec2(44., 0.),
+                                        r.max - vec2(130., 0.),
+                                    )
+                                } else {
+                                    egui::Rect::from_min_max(
+                                        r.min + vec2(6., 68.),
+                                        r.max - vec2(6., 0.),
+                                    )
+                                };
+                                let layout = if self.details {
+                                    egui::Layout::left_to_right(egui::Align::Center)
+                                } else {
+                                    egui::Layout::centered_and_justified(
+                                        egui::Direction::LeftToRight,
+                                    )
+                                };
+                                ui.scope_builder(
+                                    egui::UiBuilder::new().max_rect(label).layout(layout),
+                                    |ui| {
+                                        ui.add(
+                                            egui::Label::new(&e.name)
+                                                .truncate()
+                                                .sense(egui::Sense::hover()),
+                                        );
+                                    },
+                                );
+                            }
+                        });
+                    }
+                });
+            });
+        if !busy {
+            if let Some((p, v)) = visit {
+                self.go(ctx, p, v)
+            } else if let Some(i) = open {
+                self.open(ctx, i)
+            }
+        }
+    }
+}
+impl eframe::App for Files {
+    fn update(&mut self, ctx: &Context, _: &mut eframe::Frame) {
+        self.draw(ctx)
+    }
+}
+fn main() -> eframe::Result {
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_inner_size([1060., 700.])
+            .with_min_inner_size([740., 510.]),
+        ..Default::default()
+    };
+    eframe::run_native(
+        "Oxide Files",
+        options,
+        Box::new(|cc| {
+            fluent(&cc.egui_ctx);
+            let mut app = Files::default();
+            let path = env::args_os()
+                .nth(1)
+                .map(PathBuf::from)
+                .unwrap_or_else(home);
+            app.go(
+                &cc.egui_ctx,
+                std::path::absolute(&path).unwrap_or(path),
+                Visit::New,
+            );
+            Ok(Box::new(app))
+        }),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn history_branches() {
+        let mut h = History::default();
+        for p in ["A", "B"] {
+            h.accept(p.into(), Visit::New)
+        }
+        h.accept("A".into(), Visit::Back);
+        assert_eq!(h.next.last().unwrap(), Path::new("B"));
+        h.accept("B".into(), Visit::Forward);
+        h.accept("A".into(), Visit::Back);
+        h.accept("C".into(), Visit::New);
+        assert!(h.next.is_empty());
+        assert_eq!(h.back.len(), 1);
+    }
+    #[test]
+    fn image_extensions() {
+        assert!(photo(Path::new("paisaje.JPEG")));
+        assert!(!photo(Path::new("foto.jpg.exe")))
+    }
+    #[test]
+    fn browse_filter_render_and_recover() {
+        let dir = env::temp_dir().join(format!("oxide-files-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        fs::create_dir(dir.join("Viajes")).unwrap();
+        fs::write(dir.join("Árbol.PNG"), b"prueba").unwrap();
+        fs::write(dir.join("a.txt"), b"texto").unwrap();
+        let ctx = Context::default();
+        fluent(&ctx);
+        let mut app = Files::default();
+        let draw = |a: &mut Files| {
+            let out = ctx.run(
+                egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        vec2(740., 510.),
+                    )),
+                    ..Default::default()
+                },
+                |ctx| a.draw(ctx),
+            );
+            assert!(!out.shapes.is_empty());
+        };
+        let wait = |a: &mut Files| {
+            for _ in 0..200 {
+                draw(a);
+                if a.pending.is_none() {
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            panic!("Tiempo agotado");
+        };
+        app.go(&ctx, dir.clone(), Visit::New);
+        wait(&mut app);
+        assert_eq!(app.items.len(), 3);
+        assert!(app.items[0].dir);
+        app.search = "áRB".into();
+        assert_eq!(app.visible(), vec![2]);
+        app.details = true;
+        draw(&mut app);
+        app.go(&ctx, dir.join("missing"), Visit::New);
+        wait(&mut app);
+        assert!(!app.error.is_empty());
+        assert_eq!(app.hist.here, dir);
+        assert_eq!(app.items.len(), 3);
+        assert_eq!(fs::read(dir.join("a.txt")).unwrap(), b"texto");
+        fs::remove_file(dir.join("a.txt")).unwrap();
+        fs::remove_file(dir.join("Árbol.PNG")).unwrap();
+        fs::remove_dir(dir.join("Viajes")).unwrap();
+        fs::remove_dir(dir).unwrap();
+    }
+}

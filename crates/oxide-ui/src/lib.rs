@@ -66,3 +66,20 @@ pub fn photo_mark(ui: &Ui, c: Pos2, size: f32) {
         ));
     }
 }
+
+/// Layered folder glyph for the navigation rail and the file grid.
+pub fn folder(ui: &Ui, c: Pos2, w: f32) {
+    let p = ui.painter();
+    let rect = |x: f32, y: f32, a: f32, b: f32| {
+        egui::Rect::from_min_size(c + vec2(x, y) * w, vec2(a, b) * w)
+    };
+    let amber = Color32::from_rgb(232, 148, 16);
+    p.rect_filled(rect(-0.49, -0.38, 0.46, 0.27), w * 0.07, amber);
+    p.rect_filled(rect(-0.49, -0.26, 0.98, 0.62), w * 0.08, amber);
+    p.rect_filled(rect(-0.43, -0.19, 0.86, 0.35), w * 0.04, Color32::WHITE);
+    p.rect_filled(
+        rect(-0.5, -0.12, 1., 0.51),
+        w * 0.07,
+        Color32::from_rgb(255, 196, 56),
+    );
+}
