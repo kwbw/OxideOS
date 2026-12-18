@@ -9,7 +9,7 @@ Paquete portátil para Windows x64. Contiene seis aplicaciones independientes si
 ~~~powershell
 $esperado = (Read-Host 'SHA-256 del resumen de GitHub').Trim()
 if ((Get-FileHash -LiteralPath .\PACKAGE.sha256).Hash -ne $esperado) { throw 'Manifiesto incorrecto' }
-foreach ($linea in Get-Content -LiteralPath .\PACKAGE.sha256) {
+foreach ($linea in Get-Content -Encoding UTF8 -LiteralPath .\PACKAGE.sha256) {
     if ($linea -notmatch '^([0-9a-f]{64})  (.+)
 ~~~
 

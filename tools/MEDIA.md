@@ -8,7 +8,8 @@ Para probar las aplicaciones basta con el paquete portátil. Esta herramienta pe
 4. Desde la raíz del repositorio en PowerShell, elige una ruta de salida nueva y sin espacios.
 
 ~~~powershell
-.\tools\Build-OxideMedia.ps1 -Media D:\ -Package C:\OxideBundle -OutputDirectory C:\OxideBuild -NativeUEFI
+$hash = (Read-Host 'SHA-256 de PACKAGE.sha256 del resumen de GitHub').Trim()
+.\tools\Build-OxideMedia.ps1 -ExpectedHash $hash -Media D:\ -Package C:\OxideBundle -OutputDirectory C:\OxideBuild -NativeUEFI
 ~~~
 
 El modo -NativeUEFI usa IMAPI para generar una imagen UDF de arranque UEFI. Omite ese parámetro si prefieres Oscdimg. Usa -StageOnly para generar solo la carpeta Media sin requerir Oscdimg. El script valida los ejecutables y prepara una copia con los archivos adicionales en sources\$OEM$\$1\OxideOS. El modo predeterminado solicita a Oscdimg una ISO UDF de arranque BIOS y UEFI y devuelve su SHA-256. Mantén la imagen para uso local. El repositorio no incluye medios, activadores ni claves de Windows.
