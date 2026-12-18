@@ -10,6 +10,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target/release/deps
+            target/release/build
+            target/release/.fingerprint
+          key: win-rust-v1-${{ hashFiles('Cargo.lock') }}
+          restore-keys: win-rust-v1-
       - run: cargo test --workspace --locked --release
       - run: cargo build --release --locked --workspace
       - name: Preparar paquete portátil para la VM
@@ -33,3 +42,33 @@ jobs:
           name: Oxide-Desktop-Windows-x64
           path: portable/
           if-no-files-found: error
+      - name: Probar ventanas nativas en la VM
+        shell: pwsh
+        run: |
+          cargo build --release --workspace --locked --features oxide-ui/vm-check
+          if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación de comprobación' }
+          New-Item -ItemType Directory -Path probe | Out-Null
+          Copy-Item target/release/oxide-*.exe probe
+          Copy-Item portable/Muestras probe -Recurse
+          $env:OXIDE_VM_CHECK='1'
+          foreach ($app in 'start','monitor') {
+            $p = Start-Process -FilePath (Resolve-Path "probe/oxide-$app.exe").Path -WindowStyle Normal -PassThru -RedirectStandardError "$app.err"
+            if (!$p.WaitForExit(45000) -or $p.ExitCode -ne 0) {
+              Get-Content "$app.err"
+              throw "No se pudo iniciar $app"
+            }
+          }
+          for ($i=0; $i -lt 45 -and !(Test-Path probe/photos-small.png); $i++) { Start-Sleep 1 }
+          foreach ($app in 'start','files','photos','monitor') {
+            $png = Get-Item "probe/$app-small.png"
+            $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($png.FullName))
+            for ($i=0; $i -lt $b64.Length; $i+=3000) {
+              Write-Output "PREVIEW-$app $($b64.Substring($i,[Math]::Min(3000,$b64.Length-$i)))"
+            }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Oxide-VM-Capturas
+          path: probe/*.png
+          if-no-files-found: warn

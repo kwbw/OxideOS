@@ -83,3 +83,49 @@ pub fn folder(ui: &Ui, c: Pos2, w: f32) {
         Color32::from_rgb(255, 196, 56),
     );
 }
+
+/// Render verification is compiled only into the VM test binaries.
+#[cfg(not(feature = "vm-check"))]
+pub fn vm_frame(_: &Context, _: &str, _: bool) -> bool {
+    false
+}
+
+#[cfg(feature = "vm-check")]
+pub fn vm_frame(ctx: &Context, name: &str, ready: bool) -> bool {
+    use std::time::Duration;
+    if std::env::var("OXIDE_VM_CHECK").as_deref() != Ok("1") {
+        return false;
+    }
+    if let Some(frame) = ctx.input(|i| {
+        i.events.iter().find_map(|e| match e {
+            egui::Event::Screenshot { image, .. } => Some(image.clone()),
+            _ => None,
+        })
+    }) {
+        let bytes: Vec<u8> = frame.pixels.iter().flat_map(|p| p.to_array()).collect();
+        let im =
+            image::RgbaImage::from_raw(frame.width() as u32, frame.height() as u32, bytes).unwrap();
+        let root = std::env::current_exe()
+            .unwrap()
+            .parent()
+            .unwrap()
+            .to_path_buf();
+        im.save(root.join(format!("{name}.png"))).unwrap();
+        image::imageops::thumbnail(&im, 520, 320)
+            .save(root.join(format!("{name}-small.png")))
+            .unwrap();
+        ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        return true;
+    }
+    if ready && ctx.input(|i| i.time) > 1.5 {
+        let sent = ctx.data_mut(|d| {
+            let flag = d.get_temp_mut_or_default::<bool>(egui::Id::new("capture-sent"));
+            std::mem::replace(flag, true)
+        });
+        if !sent {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Screenshot(Default::default()));
+        }
+    }
+    ctx.request_repaint_after(Duration::from_millis(60));
+    false
+}

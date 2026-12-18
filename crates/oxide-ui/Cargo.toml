@@ -5,3 +5,8 @@ edition = "2024"
 
 [dependencies]
 egui.workspace = true
+wgpu = { version = "27.0.1", default-features = false, features = ["dx12", "wgsl"] }
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+
+[features]
+vm-check = []

@@ -329,7 +329,8 @@ impl eframe::App for Window {
                 self.view.accept(data)
             }
         }
-        self.view.draw(ctx)
+        self.view.draw(ctx);
+        vm_frame(ctx, "monitor", self.view.history.len() >= 2);
     }
 }
 fn main() -> eframe::Result {

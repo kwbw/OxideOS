@@ -133,7 +133,17 @@ impl Browser {
 }
 impl eframe::App for Browser {
     fn update(&mut self, ctx: &Context, _: &mut eframe::Frame) {
-        self.draw(ctx)
+        self.draw(ctx);
+        let tab = &mut self.tabs[self.active];
+        if vm_frame(ctx, "files", tab.pending.is_none() && !tab.items.is_empty()) {
+            if let Some(i) = tab
+                .items
+                .iter()
+                .position(|e| e.name == "01 - Horizonte.png")
+            {
+                tab.open(ctx, i);
+            }
+        }
     }
 }
 #[cfg(test)]

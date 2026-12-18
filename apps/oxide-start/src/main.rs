@@ -195,7 +195,9 @@ impl Start {
 }
 impl eframe::App for Start {
     fn update(&mut self, ctx: &Context, _: &mut eframe::Frame) {
-        if let Some(i) = self.draw(ctx) {
+        let chosen = self.draw(ctx);
+        let probe = vm_frame(ctx, "start", true);
+        if let Some(i) = chosen.or(probe.then_some(3)) {
             self.error = command(&self.root, &TILES[i])
                 .and_then(|mut cmd| cmd.spawn().map(|_| ()).map_err(|e| e.to_string()))
                 .err()

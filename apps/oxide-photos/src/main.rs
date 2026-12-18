@@ -160,6 +160,7 @@ impl Photos {
 impl eframe::App for Photos {
     fn update(&mut self, ctx: &Context, _: &mut eframe::Frame) {
         self.draw(ctx);
+        vm_frame(ctx, "photos", self.pic.is_some());
     }
 }
 impl Photos {
