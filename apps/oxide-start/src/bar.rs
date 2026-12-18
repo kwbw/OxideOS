@@ -267,7 +267,10 @@ impl eframe::App for Bar {
             .frame(
                 egui::Frame::new()
                     .fill(bg)
-                    .stroke(egui::Stroke::new(1., egui::Color32::from_white_alpha(145)))
+                    .stroke(egui::Stroke::new(
+                        1.0_f32,
+                        egui::Color32::from_white_alpha(145),
+                    ))
                     .corner_radius(radius as u8)
                     .inner_margin(egui::Margin::symmetric(16, 9)),
             )
@@ -363,7 +366,8 @@ impl eframe::App for Bar {
                         (6, Glyph::Writer),
                         (2, Glyph::Monitor),
                     ];
-                    let slot = ((room - 142.) / 7. - 4.).clamp(25., 45.);
+                    let reserve = if room > 452. { 173. } else { 113. };
+                    let slot = ((room - reserve) / 7. - 4.).clamp(25., 45.);
                     let button =
                         |ui: &mut egui::Ui, title: &str, icon: Option<Glyph>, running: bool| {
                             let (r, res) =
@@ -430,6 +434,80 @@ impl eframe::App for Bar {
                     if r.on_hover_text("Ventanas abiertas").clicked() {
                         self.last = None;
                         self.change(ctx, 0);
+                    }
+                    if room > 452. {
+                        for network in [true, false] {
+                            let (label, uri) = if network {
+                                ("Red e Internet", "ms-settings:network-status")
+                            } else {
+                                ("Sonido", "ms-settings:sound")
+                            };
+                            let (rect, r) =
+                                ui.allocate_exact_size(vec2(26., 34.), egui::Sense::click());
+                            r.widget_info(|| {
+                                egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label)
+                            });
+                            let painter = ui.painter();
+                            let c = rect.center();
+                            let ink = if r.hovered() { p.accent } else { p.text };
+                            if network {
+                                painter.circle_filled(c + vec2(0., 5.), 1.6, ink);
+                                for radius in [5., 9., 13.] {
+                                    let points = (0..15)
+                                        .map(|n| {
+                                            let angle = (n as f32 - 7.) * 0.115;
+                                            c + vec2(0., 6.)
+                                                + vec2(angle.sin(), -angle.cos()) * radius
+                                        })
+                                        .collect();
+                                    painter.add(egui::Shape::line(points, (1.6, ink)));
+                                }
+                            } else {
+                                painter.rect_filled(
+                                    egui::Rect::from_center_size(c - vec2(6., 0.), vec2(5., 7.)),
+                                    1,
+                                    ink,
+                                );
+                                painter.add(egui::Shape::convex_polygon(
+                                    vec![
+                                        c + vec2(-5., -3.),
+                                        c + vec2(0., -7.),
+                                        c + vec2(0., 7.),
+                                        c + vec2(-5., 3.),
+                                    ],
+                                    ink,
+                                    egui::Stroke::NONE,
+                                ));
+                                for radius in [5., 9.] {
+                                    let points = (0..15)
+                                        .map(|n| {
+                                            let a = (n as f32 - 7.) * 0.105;
+                                            c + vec2(a.cos(), a.sin()) * radius
+                                        })
+                                        .collect();
+                                    painter.add(egui::Shape::line(points, (1.6, ink)));
+                                }
+                            }
+                            if r.on_hover_cursor(egui::CursorIcon::PointingHand)
+                                .on_hover_text(label)
+                                .clicked()
+                            {
+                                let target = wide::<48>(uri);
+                                let result = unsafe {
+                                    ShellExecuteW(
+                                        null_mut(),
+                                        null_mut(),
+                                        target.as_ptr(),
+                                        null_mut(),
+                                        null_mut(),
+                                        SW_SHOWNORMAL,
+                                    )
+                                };
+                                if result as isize <= 32 {
+                                    self.event(format!("No se pudo abrir {label}"));
+                                }
+                            }
+                        }
                     }
                     let mut clock = SYSTEMTIME::default();
                     unsafe {

@@ -87,7 +87,7 @@ pub fn action(ui: &mut Ui, label: &str, hint: &str, enabled: bool) -> Response {
     } else {
         palette(ui.ctx()).muted.gamma_multiply(0.5)
     };
-    let stroke = Stroke::new(1.8, color);
+    let stroke = Stroke::new(1.8_f32, color);
     match label {
         "←" | "→" | "↑" => {
             let d = match label {
