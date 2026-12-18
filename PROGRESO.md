@@ -1,0 +1,67 @@
+# Progreso hacia OxideOS 1.0
+
+El porcentaje es una estimación del alcance entregado. Cada punto vale un punto porcentual. Los pesos dan prioridad a la integración del sistema, su instalación y la recuperación. No miden horas invertidas ni predicen una fecha de entrega.
+
+## Historial
+
+| Versión o corte | Cambio | Total | Evidencia |
+| --- | ---: | ---: | --- |
+| Photos 0.2.0 y Files 0.1.0 | Línea base | 10 % | [Código](https://github.com/kwbw/OxideOS/tree/1026d38811735daf641472a32f91a96845720501) · [Compilación y pruebas en Windows](https://github.com/kwbw/OxideOS/actions/runs/50224306940) |
+
+## Hitos con su valor en puntos
+
+### Base de Rust, Oxide UI y compilación · 10
+
+- [x] 2 · Workspace compartido y versiones de dependencias fijadas.
+- [x] 2 · Componentes Fluent de Oxide UI usados en dos aplicaciones.
+- [x] 2 · Pruebas automatizadas y paquete de ambas aplicaciones generado en VM.
+- [ ] 2 · Tema oscuro y escalado de interfaz comprobados en ambas aplicaciones.
+- [ ] 2 · Licencia del proyecto, atribuciones y guía de contribución publicadas.
+
+### Aplicaciones · 25
+
+- [x] 2 · Photos abre imágenes, permite recorrerlas, ampliar y girar la vista.
+- [x] 2 · Files navega, filtra y ofrece vistas de iconos y lista.
+- [ ] 2 · Verificar visualmente ambas aplicaciones y abrir desde Files una foto en Photos en una VM interactiva.
+- [ ] 2 · Pestañas y miniaturas en Files.
+- [ ] 3 · Crear, copiar, mover, renombrar y enviar a la papelera con pruebas de conflictos y cancelación.
+- [ ] 2 · Photos exporta copias editadas preservando el original.
+- [ ] 3 · Writer abre, edita y guarda un conjunto de documentos DOCX de referencia.
+- [ ] 3 · Navegador con pestañas, favoritos y descargas operativos.
+- [ ] 2 · Monitor de procesos con mediciones de CPU y memoria.
+- [ ] 2 · Búsqueda de archivos integrada con Files.
+- [ ] 2 · Panel de configuración compartido con preferencias persistentes.
+
+### Escritorio e integración · 20
+
+- [ ] 5 · Barra de tareas y gestión de ventanas.
+- [ ] 4 · Inicio y lanzador de aplicaciones.
+- [ ] 3 · Bandeja y notificaciones.
+- [ ] 3 · Asociaciones de archivos opcionales y reversibles.
+- [ ] 5 · Inicio de sesión con escritorio personalizado y retorno comprobado a Explorer.
+
+### Optimización y recuperación · 15
+
+- [ ] 4 · Inventario de cambios y mediciones reproducibles del sistema base.
+- [ ] 4 · Perfiles de rendimiento configurables con evidencia de su impacto.
+- [ ] 4 · Registro y reversión de cambios comprobados tras reiniciar.
+- [ ] 3 · Recuperación ante fallos simulados durante la personalización.
+
+### Construcción, instalación y actualizaciones · 15
+
+- [ ] 5 · Generador reproducible de imagen a partir de medios oficiales aportados localmente.
+- [ ] 5 · Instalación limpia y primer arranque en VM.
+- [ ] 3 · Actualización verificada de aplicaciones con reversión.
+- [ ] 2 · Guías de instalación y recuperación reproducidas en otra VM.
+
+### Validación del sistema y lanzamiento · 15
+
+- [ ] 4 · Comparativa pública de consumo y arranque con Windows base en VM equivalente.
+- [ ] 3 · Compatibilidad de aplicaciones y accesibilidad verificadas en VM.
+- [ ] 3 · Actualizaciones de Windows y protección del sistema verificadas en VM.
+- [ ] 3 · Pruebas prolongadas, reinicios y recuperación sin fallos bloqueantes.
+- [ ] 2 · Versión 1.0 publicada con notas, limitaciones y sumas de verificación.
+
+## Cómo se actualiza
+
+En cada entrega se revisan las casillas y se suman únicamente los hitos completos con evidencia. Los cambios parciales pueden mantener el mismo porcentaje. Si una regresión invalida un hito se descuentan sus puntos hasta resolverla. Los cambios de alcance o pesos se explican por separado en el historial para distinguirlos del progreso técnico.
