@@ -55,7 +55,7 @@ fn check_name(name: &str) -> io::Result<()> {
         || port.is_some_and(|s| {
             s.chars().count() == 1 && s.chars().all(|c| "0123456789¹²³".contains(c))
         })
-        || name.eq_ignore_ascii_case(std::ffi::OsStr::new(BIN))
+        || name.eq_ignore_ascii_case(BIN)
     {
         return Err(invalid(
             "Elige un nombre válido sin rutas ni nombres reservados.",

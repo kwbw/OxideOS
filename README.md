@@ -30,9 +30,9 @@ Extrae ambos ejecutables en la misma carpeta de la VM. Files busca `oxide-photos
 
 El ZIP incluye [la guía para la VM local](PRUEBA-VM.md), dos imágenes de calibración y una cuadrícula en Muestras, los hashes de los ejecutables y el identificador del commit.
 
-## Oxide Files · 0.2.0
+## Oxide Files · 0.3.0
 
-Explorador de solo lectura. Abre una carpeta mediante el selector, la barra de dirección (Ctrl + L y Enter) o un argumento de inicio. Incluye historial, carpeta superior, actualización con F5 y accesos rápidos a las ubicaciones habituales del perfil. Si Windows redirige una carpeta, por ejemplo a OneDrive, usa el selector para localizarla.
+Explorador con confirmación de cambios. Abre una carpeta mediante el selector, la barra de dirección (Ctrl + L y Enter) o un argumento de inicio. Incluye historial, carpeta superior, actualización con F5 y accesos rápidos a las ubicaciones habituales del perfil. Si Windows redirige una carpeta, por ejemplo a OneDrive, usa el selector para localizarla.
 
 - Ctrl + T abre la carpeta actual en otra pestaña. Ctrl + Tab cambia de pestaña y Ctrl + W cierra la activa si hay otra abierta. Cada pestaña conserva su historial, filtro y modo de vista.
 - Las miniaturas se cargan en segundo plano para las filas visibles. La caché guarda hasta 96 resultados por pestaña. Pulsa F5 para renovar la vista después de cambiar una foto.
@@ -41,7 +41,14 @@ Explorador de solo lectura. Abre una carpeta mediante el selector, la barra de d
 - Selecciona un elemento para copiar su ruta. El doble clic entra en una carpeta o abre una imagen en Oxide Photos. Otros formatos no se ejecutan.
 - Si una carpeta no se puede leer, se mantiene la vista anterior. El contador indica los elementos omitidos al consultar sus datos.
 
-## Oxide Photos · 0.2.0
+### Operaciones y recuperación
+
+- **Nuevo** crea una carpeta o un archivo vacío. Selecciona un elemento y abre **Acciones** para copiar, mover, renombrar o enviarlo a la papelera.
+- Comprueba el destino antes de confirmar. Si hay un nombre ocupado, elige otro. El movimiento solo funciona dentro del mismo volumen. Para copiar una carpeta grande puedes detener la operación entre archivos. Si se interrumpe, la parte ya copiada permanece en el destino.
+- **Papelera de Oxide** mueve el elemento a la subcarpeta visible `.Oxide-Papelera` junto a su ubicación original. Para recuperarlo, abre esa carpeta, selecciona el elemento y pulsa **Restaurar**. Resuelve primero cualquier colisión. Es independiente de la papelera de Windows y ocupa espacio en la misma unidad.
+- Las operaciones afectan a un elemento por vez. Usa las muestras en la VM para las pruebas. Las ubicaciones con enlaces o redirecciones pueden rechazar la operación.
+
+## Oxide Photos · 0.3.0
 
 | Acción | Control |
 | --- | --- |
@@ -51,9 +58,12 @@ Explorador de solo lectura. Abre una carpeta mediante el selector, la barra de d
 | Desplazar una foto ampliada | Arrastrar la imagen |
 | Ajustar a la ventana | Doble clic, tecla 0 o botón Ajustar |
 | Girar la vista sin modificar el archivo | R o botón Girar |
+| Exportar la imagen girada | Ctrl + S o botón PNG, eligiendo un archivo nuevo |
 | Alternar pantalla completa | F11, Esc para salir |
 | Volver a leer la imagen y su carpeta | F5 |
 | Ver al 100 % | Pulsar el indicador de zoom |
+
+La exportación guarda el fotograma completo en PNG de 8 bits por canal, sin el zoom de pantalla ni los metadatos del original. Conserva los píxeles decodificados en memoria mientras se muestra la fotografía. Espera el aviso de finalización antes de cerrar Photos.
 
 Lee JPEG, PNG, BMP, WebP y GIF. Muestra un solo fotograma, aplica orientación cuando está disponible y no modifica las fotos. El visor limita cada imagen a 32 megapíxeles y 16 384 píxeles por eje. El límite de textura del equipo y la memoria del decodificador pueden reducir esas cifras.
 

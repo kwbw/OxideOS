@@ -30,4 +30,11 @@ Desde esa misma carpeta, ejecuta en la VM:
 | Pulsar F5 y volver al primer archivo | El giro temporal no modifica el PNG original. |
 | Cambiar la escala de pantalla en la VM entre 100 % y 150 % | Comprobar legibilidad y ausencia de botones cortados. |
 
+## Operaciones con datos desechables
+
+1. Crea una carpeta Prueba desde Nuevo en Muestras. Selecciona Horizonte y usa Acciones para copiarlo a Prueba. Repite la copia. Comprueba que el conflicto conserva el primer archivo.
+2. Entra en Prueba, selecciona la copia y cancela un cambio de nombre antes de confirmar. El nombre debe mantenerse. Ahora renómbrala como Giro.png.
+3. Abre Giro.png en Photos, pulsa R y exporta con Ctrl + S a Resultado.png. Tras el aviso de éxito, vuelve a Files y actualiza con F5. La copia debe medir 900 × 1600 y el original 1600 × 900.
+4. Mueve Resultado.png a Subcarpeta. Envíalo a la papelera de Oxide y entra en .Oxide-Papelera. Selecciona el archivo, pulsa Restaurar y verifica que reaparece en Subcarpeta.
+
 Cierra ambas aplicaciones al terminar. Registra el commit de VERSION.txt, versión de Windows, hipervisor, GPU virtual, escala de pantalla y resultado por paso. Si no aparece la ventana, revisa la compatibilidad OpenGL de la GPU virtual. No cambies la protección de Windows para abrir la aplicación.
