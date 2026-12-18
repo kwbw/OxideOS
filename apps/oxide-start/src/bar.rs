@@ -179,7 +179,41 @@ impl Drop for Tray {
         }
     }
 }
+fn dock_window() -> HWND {
+    unsafe { FindWindowW(null_mut(), wide::<48>("Oxide Crystal Dock").as_ptr()) }
+}
+fn taskbar() -> HWND {
+    unsafe { FindWindowW(wide::<32>("Shell_TrayWnd").as_ptr(), null_mut()) }
+}
+// A process wait consumes no polling cycles and survives an unexpected Dock exit.
+pub fn watch_dock() {
+    use windows_sys::Win32::System::Threading::*;
+    let Some(pid) = std::env::args().nth(2).and_then(|s| s.parse::<u32>().ok()) else {
+        return;
+    };
+    unsafe {
+        let process = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
+        if process.is_null() {
+            return;
+        }
+        let mut owner = 0;
+        let dock = dock_window();
+        let bar = taskbar();
+        GetWindowThreadProcessId(dock, &mut owner);
+        if owner == pid && IsWindowVisible(dock) != 0 && IsWindowVisible(bar) != 0 {
+            ShowWindowAsync(bar, SW_HIDE);
+            WaitForSingleObject(process, INFINITE);
+            if taskbar() == bar && IsWindowVisible(bar) == 0 {
+                ShowWindowAsync(bar, SW_SHOWNOACTIVATE);
+            }
+        }
+        CloseHandle(process);
+    }
+}
 struct Bar {
+    companion: bool,
+    guard_started: bool,
+    hidden: bool,
     root: PathBuf,
     tray: Tray,
     windows: Vec<Task>,
@@ -202,8 +236,11 @@ impl Bar {
             return;
         }
         let scale = ctx.pixels_per_point();
-        let width = ((area.right - area.left) as f32 / scale - 18.).clamp(360., 510.);
-        let height = if self.expanded { 290. } else { 64. };
+        if !self.companion && unsafe { IsWindowVisible(taskbar()) } == 0 {
+            area.bottom = unsafe { GetSystemMetrics(SM_CYSCREEN) };
+        }
+        let width = ((area.right - area.left) as f32 / scale - 18.).clamp(360., 594.);
+        let height = if self.expanded { 290. } else { 50. };
         let x = area.left as f32 / scale + ((area.right - area.left) as f32 / scale - width) * 0.5;
         let y = (area.bottom as f32 / scale - height - 8.).max(area.top as f32 / scale);
         ctx.send_viewport_cmd(egui::ViewportCommand::InnerSize(vec2(width, height)));
@@ -243,11 +280,28 @@ impl eframe::App for Bar {
             ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
             self.positioned = false;
         }
+        if !self.companion && !self.guard_started && unsafe { IsWindowVisible(dock_window()) } != 0
+        {
+            self.guard_started = true;
+            if Command::new(self.root.join("oxide-start.exe"))
+                .arg("--restore-taskbar")
+                .arg(std::process::id().to_string())
+                .spawn()
+                .is_err()
+            {
+                self.event("Se conserva la barra de Windows".into());
+            }
+        }
         if !self.positioned {
             self.dock(ctx);
             self.positioned = true;
         }
         if self.last.is_none_or(|t| t.elapsed() >= self.refresh) {
+            let hidden = unsafe { IsWindowVisible(taskbar()) } == 0;
+            if hidden != self.hidden {
+                self.hidden = hidden;
+                self.dock(ctx);
+            }
             self.windows = tasks();
             self.last = Some(Instant::now());
         }
@@ -272,7 +326,7 @@ impl eframe::App for Bar {
                         egui::Color32::from_white_alpha(145),
                     ))
                     .corner_radius(radius as u8)
-                    .inner_margin(egui::Margin::symmetric(16, 9)),
+                    .inner_margin(egui::Margin::symmetric(16, 5)),
             )
             .show(ctx, |ui| {
                 if self.expanded {
@@ -367,11 +421,11 @@ impl eframe::App for Bar {
                         (2, Glyph::Monitor),
                     ];
                     let reserve = if room > 452. { 173. } else { 113. };
-                    let slot = ((room - reserve) / 7. - 4.).clamp(25., 45.);
+                    let slot = ((room - reserve) / 7. - 4.).clamp(25., 58.);
                     let button =
                         |ui: &mut egui::Ui, title: &str, icon: Option<Glyph>, running: bool| {
                             let (r, res) =
-                                ui.allocate_exact_size(vec2(slot, 42.), egui::Sense::click());
+                                ui.allocate_exact_size(vec2(slot, 36.), egui::Sense::click());
                             res.widget_info(|| {
                                 egui::WidgetInfo::labeled(egui::WidgetType::Button, true, title)
                             });
@@ -381,7 +435,7 @@ impl eframe::App for Bar {
                             }
                             let c = r.center();
                             if let Some(g) = icon {
-                                glyph(ui, g, c, slot.min(34.));
+                                glyph(ui, g, c, slot.min(30.));
                             } else {
                                 ui.painter()
                                     .circle_stroke(c - vec2(2., 2.), 8., (2., p.text));
@@ -535,11 +589,19 @@ impl eframe::App for Bar {
     }
 }
 pub fn run(root: PathBuf) -> eframe::Result {
+    let existing = dock_window();
+    if !existing.is_null() {
+        unsafe {
+            ShowWindowAsync(existing, SW_RESTORE);
+            SetForegroundWindow(existing);
+        }
+        return Ok(());
+    }
     eframe::run_native(
         "Oxide Crystal Dock",
         eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default()
-                .with_inner_size([510., 64.])
+                .with_inner_size([594., 50.])
                 .with_icon(app_icon(Glyph::Start))
                 .with_transparent(true)
                 .with_taskbar(false)
@@ -560,6 +622,11 @@ pub fn run(root: PathBuf) -> eframe::Result {
             Ok(Box::new(Bar {
                 root,
                 tray,
+                hidden: false,
+                guard_started: false,
+                companion: std::env::args_os()
+                    .nth(1)
+                    .is_some_and(|a| a == "--companion"),
                 windows: vec![],
                 last: None,
                 refresh: Preferences::load().refresh(),

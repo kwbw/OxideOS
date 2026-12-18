@@ -145,6 +145,7 @@ struct Monitor {
     sort: usize,
     error: String,
     paused: bool,
+    performance: bool,
     interval: Duration,
 }
 impl Monitor {
@@ -168,7 +169,9 @@ impl Monitor {
             .frame(bar(ctx))
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    ui.heading("Oxide Monitor");
+                    let (r, _) = ui.allocate_exact_size(vec2(24., 24.), egui::Sense::hover());
+                    glyph(ui, Glyph::Monitor, r.center(), 24.);
+                    ui.label(RichText::new("Oxide Monitor").strong().size(16.));
                     ui.separator();
                     if ui
                         .button(if self.paused { "Reanudar" } else { "Pausar" })
@@ -188,6 +191,32 @@ impl Monitor {
                     );
                 });
             });
+        if ctx.available_rect().width() > 690. {
+            egui::SidePanel::left("sections")
+                .exact_width(145.)
+                .resizable(false)
+                .frame(egui::Frame::new().fill(palette(ctx).base).inner_margin(10))
+                .show(ctx, |ui| {
+                    for (value, label) in [(false, "Procesos"), (true, "Rendimiento")] {
+                        if ui
+                            .add_sized(
+                                [124., 36.],
+                                egui::Button::new(label).selected(self.performance == value),
+                            )
+                            .clicked()
+                        {
+                            self.performance = value;
+                        }
+                    }
+                });
+        } else {
+            egui::TopBottomPanel::top("sections-compact").show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    ui.selectable_value(&mut self.performance, false, "Procesos");
+                    ui.selectable_value(&mut self.performance, true, "Rendimiento");
+                });
+            });
+        }
         egui::CentralPanel::default()
             .frame(egui::Frame::new().fill(palette(ctx).base).inner_margin(18))
             .show(ctx, |ui| {
@@ -198,62 +227,79 @@ impl Monitor {
                     ui.spinner();
                     return;
                 };
-                ui.columns(2, |columns| {
-                    for (i, ui) in columns.iter_mut().enumerate() {
-                        let color = if i == 0 {
-                            palette(ctx).accent
-                        } else {
-                            palette(ctx).positive
-                        };
-                        egui::Frame::new()
-                            .fill(palette(ctx).card)
-                            .inner_margin(14)
-                            .corner_radius(12)
-                            .show(ui, |ui| {
-                                ui.label(
-                                    RichText::new(if i == 0 {
-                                        format!("CPU    {}", percent(r.load))
-                                    } else {
-                                        format!(
-                                            "RAM    {}    ·    {:.1} / {:.1} GiB",
-                                            percent(Some(r.memory)),
-                                            r.used as f64 / 1073741824.,
-                                            r.total as f64 / 1073741824.
-                                        )
-                                    })
-                                    .size(17.)
-                                    .strong()
-                                    .color(color),
-                                );
-                                let (rect, _) = ui.allocate_exact_size(
-                                    vec2(ui.available_width(), 78.),
-                                    egui::Sense::hover(),
-                                );
-                                for j in 0..=4 {
-                                    let y = rect.top() + rect.height() * j as f32 / 4.;
-                                    ui.painter()
-                                        .hline(rect.x_range(), y, (1., palette(ctx).base));
-                                }
-                                let points: Vec<_> = self
-                                    .history
-                                    .iter()
-                                    .rev()
-                                    .enumerate()
-                                    .map(|(n, &(a, b))| {
-                                        rect.right_bottom()
-                                            - vec2(
-                                                rect.width() * n as f32 / 59.,
-                                                rect.height() * (if i == 0 { a } else { b }) / 100.,
-                                            )
-                                    })
-                                    .collect();
-                                if points.len() > 1 {
-                                    ui.painter().add(egui::Shape::line(points, (2., color)));
-                                }
-                            });
-                    }
+                ui.heading(if self.performance {
+                    "Rendimiento"
+                } else {
+                    "Procesos"
                 });
-                ui.add_space(6.);
+                if self.performance {
+                    ui.columns(2, |columns| {
+                        for (i, ui) in columns.iter_mut().enumerate() {
+                            let color = if i == 0 {
+                                palette(ctx).accent
+                            } else {
+                                palette(ctx).positive
+                            };
+                            egui::Frame::new()
+                                .fill(palette(ctx).card)
+                                .inner_margin(14)
+                                .corner_radius(5)
+                                .show(ui, |ui| {
+                                    ui.label(
+                                        RichText::new(if i == 0 {
+                                            format!("CPU    {}", percent(r.load))
+                                        } else {
+                                            format!(
+                                                "RAM    {}    ·    {:.1} / {:.1} GiB",
+                                                percent(Some(r.memory)),
+                                                r.used as f64 / 1073741824.,
+                                                r.total as f64 / 1073741824.
+                                            )
+                                        })
+                                        .size(17.)
+                                        .strong()
+                                        .color(color),
+                                    );
+                                    let (rect, _) = ui.allocate_exact_size(
+                                        vec2(ui.available_width(), 180.),
+                                        egui::Sense::hover(),
+                                    );
+                                    for j in 0..=4 {
+                                        let y = rect.top() + rect.height() * j as f32 / 4.;
+                                        ui.painter().hline(
+                                            rect.x_range(),
+                                            y,
+                                            (1., palette(ctx).base),
+                                        );
+                                    }
+                                    let points: Vec<_> = self
+                                        .history
+                                        .iter()
+                                        .rev()
+                                        .enumerate()
+                                        .map(|(n, &(a, b))| {
+                                            rect.right_bottom()
+                                                - vec2(
+                                                    rect.width() * n as f32 / 59.,
+                                                    rect.height() * (if i == 0 { a } else { b })
+                                                        / 100.,
+                                                )
+                                        })
+                                        .collect();
+                                    if points.len() > 1 {
+                                        ui.painter().add(egui::Shape::line(points, (2., color)));
+                                    }
+                                });
+                        }
+                    });
+                    ui.label("Historial de CPU y memoria · últimas 60 muestras");
+                    return;
+                }
+                ui.label(format!(
+                    "CPU {}    ·    Memoria {}",
+                    percent(r.load),
+                    percent(Some(r.memory))
+                ));
                 ui.horizontal(|ui| {
                     ui.add(
                         egui::TextEdit::singleline(&mut self.filter)

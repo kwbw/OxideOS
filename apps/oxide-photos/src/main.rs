@@ -201,7 +201,7 @@ impl Photos {
                     photo_mark(ui, r.center(), 26.);
                     let compact = ui.available_width() < 575.;
                     if !compact {
-                        ui.label(RichText::new("Oxide Photos").strong().size(17.));
+                        ui.label(RichText::new("Fotos").strong().size(16.));
                     }
                     ui.separator();
                     if ui
@@ -320,7 +320,7 @@ impl Photos {
                             }
                         }
                         if ui
-                            .button("PNG")
+                            .button("Guardar PNG")
                             .on_hover_text("Exportar copia con giro · Ctrl + S")
                             .clicked()
                             || ctx.input(|i| i.modifiers.ctrl && i.key_pressed(Key::S))
@@ -345,7 +345,15 @@ impl Photos {
             }
         }
         egui::CentralPanel::default()
-            .frame(egui::Frame::new().fill(palette(ctx).base).inner_margin(18))
+            .frame(
+                egui::Frame::new()
+                    .fill(if ctx.style().visuals.dark_mode {
+                        egui::Color32::from_rgb(17, 17, 17)
+                    } else {
+                        egui::Color32::from_gray(241)
+                    })
+                    .inner_margin(12),
+            )
             .show(ctx, |ui| {
                 let view = ui.max_rect();
                 if let Some(pic) = &self.pic {
@@ -376,7 +384,7 @@ impl Photos {
                     );
                     let image = egui::Image::new(pic);
                     let image = if self.turns == 0 {
-                        image.corner_radius(10)
+                        image.corner_radius(0)
                     } else {
                         image.rotate(
                             self.turns as f32 * std::f32::consts::FRAC_PI_2,

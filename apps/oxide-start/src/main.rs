@@ -190,6 +190,9 @@ impl Start {
                     response.request_focus();
                 }
                 ui.add_space(6.);
+                if self.query.is_empty() {
+                    ui.label(RichText::new("Anclado").strong().size(15.));
+                }
                 if ids.is_empty() {
                     ui.label("Sin coincidencias. Pulsa Esc para volver.");
                 }
@@ -219,7 +222,7 @@ impl Start {
                                     if r.hovered() || r.has_focus() {
                                         palette(ctx).active
                                     } else {
-                                        palette(ctx).card
+                                        palette(ctx).base
                                     },
                                 );
                                 let c = rect.center_top() + vec2(0., 42.);
@@ -230,7 +233,7 @@ impl Start {
                                     7 => Glyph::Browser,
                                     _ => Glyph::Photos,
                                 };
-                                glyph(ui, icon, c, 48.);
+                                glyph(ui, icon, c, 42.);
                                 for (text, y, size, col) in [
                                     (t.title, 83., 16., palette(ctx).text),
                                     (t.description, 106., 12., palette(ctx).muted),
@@ -332,6 +335,13 @@ impl eframe::App for Start {
 fn main() -> eframe::Result {
     let exe = std::env::current_exe().expect("Ubicación del lanzador");
     let root = exe.parent().unwrap().to_owned();
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|a| a == "--restore-taskbar")
+    {
+        bar::watch_dock();
+        return Ok(());
+    }
     if std::env::args_os().nth(1).is_some_and(|a| a == "--verify") {
         if diagnostic::check(&root).is_err() {
             std::process::exit(3);
@@ -340,7 +350,7 @@ fn main() -> eframe::Result {
     }
     if std::env::args_os()
         .nth(1)
-        .is_some_and(|a| a == "--bar" || a == "--dock")
+        .is_some_and(|a| a == "--bar" || a == "--dock" || a == "--companion")
     {
         return bar::run(root);
     }

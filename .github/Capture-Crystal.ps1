@@ -6,6 +6,8 @@ Add-Type -TypeDefinition @"
 using System;
 using System.Runtime.InteropServices;
 public class CrystalGuest {
+ [DllImport("user32.dll")]
+ public static extern bool IsWindowVisible(IntPtr window);
  [DllImport("user32.dll",CharSet=CharSet.Unicode)]
  public static extern IntPtr FindWindow(string cls,string title);
  [DllImport("user32.dll")]
@@ -40,6 +42,9 @@ $bundle=(Get-Item portable).FullName
 $argsLinks=@{Package=$bundle;ExpectedHash=(Get-FileHash portable/PACKAGE.sha256).Hash}
 $old=(Get-ItemProperty 'HKCU:\Control Panel\Desktop').WallPaper
 $apps=@()
+$taskbar=[CrystalGuest]::FindWindow('Shell_TrayWnd',$null)
+if($taskbar -eq [IntPtr]::Zero){$taskbar=[CrystalGuest]::FindWindow('Shell_TrayWnd','')}
+if(![CrystalGuest]::IsWindowVisible($taskbar)){throw 'Expected native taskbar at startup'}
 # Keep the runner's pre-existing System Properties dialog out of the frame.
 $dialog=[CrystalGuest]::FindWindow('#32770','System Properties')
 if($dialog -ne [IntPtr]::Zero){[void][CrystalGuest]::ShowWindow($dialog,0)}
@@ -54,6 +59,7 @@ try {
  Start-Sleep 5
  if($dock.HasExited){throw 'Dock failed'}
  Save-Preview 'desktop'
+ if([CrystalGuest]::IsWindowVisible($taskbar)){throw 'Native taskbar still visible'}
  $browser=Start-Process -FilePath "$bundle\oxide-browser.exe" -WindowStyle Normal -PassThru
  $apps+=$browser
  Start-Sleep 9
@@ -64,4 +70,6 @@ try {
  [void][CrystalGuest]::SystemParametersInfo(20,0,[string]$old,2)
  if($dialog -ne [IntPtr]::Zero){[void][CrystalGuest]::ShowWindow($dialog,8)}
  ./tools/Oxide-Shortcuts.ps1 Remove @argsLinks
+ for($i=0;$i -lt 30 -and ![CrystalGuest]::IsWindowVisible($taskbar);$i++){Start-Sleep -Milliseconds 150}
+ if(![CrystalGuest]::IsWindowVisible($taskbar)){throw 'Taskbar was not restored'}
 }

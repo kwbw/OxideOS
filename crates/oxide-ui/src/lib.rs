@@ -32,11 +32,11 @@ pub use appearance::{Preferences, palette};
 use egui::{
     Button, Color32, Context, Frame, Margin, Pos2, Response, RichText, Stroke, Ui, Vec2, vec2,
 };
-pub const BLUE: Color32 = Color32::from_rgb(0, 112, 120);
-pub const INK: Color32 = Color32::from_rgb(14, 43, 51);
-pub const MUTED: Color32 = Color32::from_rgb(59, 92, 101);
-pub const SURFACE: Color32 = Color32::from_rgb(239, 250, 249);
-pub const CANVAS: Color32 = Color32::from_rgb(213, 240, 240);
+pub const BLUE: Color32 = Color32::from_rgb(0, 103, 192);
+pub const INK: Color32 = Color32::from_rgb(30, 31, 33);
+pub const MUTED: Color32 = Color32::from_rgb(86, 91, 98);
+pub const SURFACE: Color32 = Color32::from_rgb(249, 249, 249);
+pub const CANVAS: Color32 = Color32::from_rgb(239, 241, 244);
 pub fn fluent(ctx: &Context) {
     Preferences::load().apply(ctx);
 }
@@ -52,13 +52,13 @@ fn style(ctx: &Context, dark: bool) {
     s.visuals.panel_fill = p.panel;
     s.visuals.selection.bg_fill = p.active;
     s.spacing.item_spacing = vec2(8., 8.);
-    s.spacing.button_padding = vec2(12., 7.);
+    s.spacing.button_padding = vec2(10., 6.);
     for w in [
         &mut s.visuals.widgets.inactive,
         &mut s.visuals.widgets.hovered,
         &mut s.visuals.widgets.active,
     ] {
-        w.corner_radius = 8.into();
+        w.corner_radius = 5.into();
         w.bg_stroke = Stroke::NONE;
     }
     s.visuals.widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
@@ -68,14 +68,14 @@ fn style(ctx: &Context, dark: bool) {
 pub fn bar(ctx: &Context) -> Frame {
     Frame::new()
         .fill(palette(ctx).panel)
-        .inner_margin(Margin::symmetric(16, 10))
+        .inner_margin(Margin::symmetric(14, 8))
 }
 pub fn primary(ui: &mut Ui, label: &str) -> Response {
     ui.add(
         Button::new(RichText::new(label).color(Color32::WHITE).size(15.))
             .fill(BLUE)
             .min_size(Vec2::new(116., 36.))
-            .corner_radius(8),
+            .corner_radius(5),
     )
 }
 pub fn action(ui: &mut Ui, label: &str, hint: &str, enabled: bool) -> Response {

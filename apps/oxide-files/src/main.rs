@@ -248,7 +248,7 @@ impl Files {
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     let (r, _) = ui.allocate_exact_size(vec2(30., 32.), egui::Sense::hover());
-                    folder(ui, r.center(), 26.);
+                    glyph(ui, Glyph::Files, r.center(), 25.);
                     if ui.available_width() > 525. {
                         ui.label(RichText::new("Oxide Files").size(17.).strong());
                     }
@@ -385,7 +385,7 @@ impl Files {
             egui::SidePanel::left("rail")
                 .resizable(false)
                 .exact_width(165.)
-                .frame(egui::Frame::new().fill(palette(ctx).base).inner_margin(12))
+                .frame(egui::Frame::new().fill(palette(ctx).panel).inner_margin(12))
                 .show(ctx, |ui| {
                     ui.add_space(8.);
                     ui.label(
@@ -404,13 +404,29 @@ impl Files {
                         ("Vídeos", "Videos"),
                     ] {
                         let path = home().join(sub);
-                        let b = egui::Button::new(RichText::new(label).size(15.))
-                            .selected(path == self.hist.here);
-                        if ui
-                            .add_sized([140., 36.], b)
-                            .on_hover_text(path.display().to_string())
-                            .clicked()
-                        {
+                        let b = egui::Button::new("").selected(path == self.hist.here);
+                        let response = ui.add_sized([140., 33.], b);
+                        response.widget_info(|| {
+                            egui::WidgetInfo::labeled(egui::WidgetType::Button, true, label)
+                        });
+                        ui.painter().text(
+                            response.rect.left_center() + vec2(29., 0.),
+                            egui::Align2::LEFT_CENTER,
+                            label,
+                            egui::FontId::proportional(14.),
+                            palette(ctx).text,
+                        );
+                        glyph(
+                            ui,
+                            if sub == "Pictures" {
+                                Glyph::Photos
+                            } else {
+                                Glyph::Files
+                            },
+                            response.rect.left_center() + vec2(13., 0.),
+                            19.,
+                        );
+                        if response.on_hover_text(path.display().to_string()).clicked() {
                             visit = Some((path, Visit::New))
                         }
                     }

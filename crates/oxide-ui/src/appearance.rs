@@ -113,12 +113,12 @@ pub(super) fn colors(dark: bool) -> Palette {
     if dark {
         Palette {
             text: rgb(238, 244, 253),
-            muted: rgb(181, 201, 227),
-            base: rgb(12, 27, 33),
-            panel: rgb(25, 45, 49),
-            card: rgb(22, 38, 42),
-            active: rgb(25, 88, 87),
-            accent: rgb(101, 235, 217),
+            muted: rgb(202, 202, 202),
+            base: rgb(32, 32, 32),
+            panel: rgb(42, 42, 42),
+            card: rgb(48, 48, 48),
+            active: rgb(43, 69, 86),
+            accent: rgb(110, 193, 251),
             danger: rgb(255, 155, 151),
             positive: rgb(88, 219, 197),
         }
@@ -129,7 +129,7 @@ pub(super) fn colors(dark: bool) -> Palette {
             base: CANVAS,
             panel: SURFACE,
             card: Color32::WHITE,
-            active: rgb(175, 233, 224),
+            active: rgb(207, 232, 255),
             accent: BLUE,
             danger: rgb(154, 55, 39),
             positive: rgb(0, 130, 115),

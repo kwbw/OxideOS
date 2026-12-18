@@ -102,6 +102,7 @@ struct Browser {
     bookmarks: PathBuf,
     links: Vec<String>,
     input: String,
+    query: String,
     editing: bool,
     list: bool,
     error: String,
@@ -261,18 +262,15 @@ impl eframe::App for Browser {
             .frame(bar(ctx))
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(
-                        RichText::new("Oxide Browser")
-                            .strong()
-                            .color(palette(ctx).accent),
-                    );
-                    new = action(ui, "+", "Nueva pestaña", true).clicked();
+                    let (logo, _) =
+                        ui.allocate_exact_size(egui::vec2(25., 25.), egui::Sense::hover());
+                    glyph(ui, Glyph::Browser, logo.center(), 24.);
                     egui::ScrollArea::horizontal().show(ui, |ui| {
                         ui.horizontal(|ui| {
                             for (i, t) in self.tabs.iter().enumerate() {
                                 let s = t.state.borrow();
                                 let label = if s.title.is_empty() {
-                                    "Inicio".into()
+                                    "Nueva pestaña".into()
                                 } else {
                                     s.title.chars().take(22).collect::<String>()
                                 };
@@ -289,6 +287,7 @@ impl eframe::App for Browser {
                                     }
                                 });
                             }
+                            new = action(ui, "+", "Nueva pestaña", true).clicked();
                         });
                     });
                 });
@@ -398,7 +397,7 @@ impl eframe::App for Browser {
                 self.active
             });
         }
-        if let Some(s) = dest {
+        if let Some(s) = dest.take() {
             self.go(&s)
         }
         if let Some(url) = download {
@@ -426,12 +425,14 @@ impl eframe::App for Browser {
                                     .strong()
                                     .color(p.text),
                             );
-                            ui.label(
-                                RichText::new(
-                                    "Escribe una dirección o una búsqueda en la barra superior.",
-                                )
-                                .color(p.muted),
+                            let search = ui.add_sized(
+                                [ui.available_width().min(490.), 40.],
+                                egui::TextEdit::singleline(&mut self.query)
+                                    .hint_text("Buscar en la web o escribir una dirección"),
                             );
+                            if search.lost_focus() && ctx.input(|i| i.key_pressed(Key::Enter)) {
+                                dest = Some(std::mem::take(&mut self.query));
+                            }
                             if primary(ui, "Ver favoritos").clicked() {
                                 self.list = true;
                             }
@@ -442,6 +443,9 @@ impl eframe::App for Browser {
                     .view
                     .set_bounds(bounds(ctx.available_rect(), ctx.pixels_per_point()));
             }
+        }
+        if let Some(s) = dest {
+            self.go(&s);
         }
         #[cfg(feature = "fixtures")]
         if let Some(mut test) = self.test.take() {
@@ -480,6 +484,7 @@ fn main() -> eframe::Result {
                 bookmarks,
                 links,
                 input: String::new(),
+                query: String::new(),
                 editing: false,
                 list: false,
                 error: String::new(),

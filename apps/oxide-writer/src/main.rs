@@ -64,6 +64,8 @@ impl Writer {
             .frame(bar(ctx))
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
+                    let (r, _) = ui.allocate_exact_size(egui::vec2(28., 28.), egui::Sense::hover());
+                    glyph(ui, Glyph::Writer, r.center(), 27.);
                     ui.label(
                         RichText::new("Oxide Writer")
                             .size(18.)
@@ -93,6 +95,29 @@ impl Writer {
                             .truncate(),
                         );
                     });
+                });
+                ui.separator();
+                ui.horizontal(|ui| {
+                    if ui.button("Archivo").clicked() {
+                        action = Some(Action::Open);
+                    }
+                    ui.separator();
+                    ui.label(RichText::new("Inicio").strong().underline());
+                    ui.label("Texto normal");
+                    ui.separator();
+                    ui.label("Vista");
+                    if ui.button("−").on_hover_text("Reducir zoom").clicked() {
+                        ctx.set_zoom_factor((ctx.zoom_factor() - 0.1).max(0.7));
+                    }
+                    if ui
+                        .button(format!("{:.0} %", ctx.zoom_factor() * 100.))
+                        .clicked()
+                    {
+                        ctx.set_zoom_factor(1.);
+                    }
+                    if ui.button("+").on_hover_text("Ampliar zoom").clicked() {
+                        ctx.set_zoom_factor((ctx.zoom_factor() + 0.1).min(1.8));
+                    }
                 });
                 if !self.message.is_empty() {
                     ui.horizontal(|ui| {
@@ -133,16 +158,22 @@ impl Writer {
                 egui::ScrollArea::vertical().show(ui, |ui| {
                     egui::Frame::new()
                         .fill(colors.card)
-                        .inner_margin(32)
-                        .corner_radius(10)
+                        .stroke(egui::Stroke::new(
+                            1.0_f32,
+                            colors.muted.gamma_multiply(0.35),
+                        ))
+                        .inner_margin(46)
+                        .corner_radius(1)
                         .show(ui, |ui| {
                             ui.set_min_width(ui.available_width());
+                            ui.set_min_height(840.);
                             if self.doc.existing() {
                                 for (n, text) in self.doc.paragraphs.iter_mut().enumerate() {
                                     ui.push_id(n, |ui| {
                                         self.dirty |= ui
                                             .add(
                                                 egui::TextEdit::singleline(text)
+                                                    .frame(false)
                                                     .desired_width(f32::INFINITY)
                                                     .font(egui::FontId::proportional(17.)),
                                             )
