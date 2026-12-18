@@ -151,3 +151,5 @@ jobs:
           if ((Get-Content portable/VERSION.txt) -ne $env:GITHUB_SHA) {throw 'Wrong revision'}
           ./tools/Test-OxidePackage.ps1
           ./tools/Test-OxideOpenWith.ps1
+          $verified = Start-Process -FilePath (Resolve-Path portable/oxide-start.exe).Path -ArgumentList '--verify' -WindowStyle Hidden -Wait -PassThru
+          if ($verified.ExitCode -ne 0) {throw 'Package diagnostics failed'}

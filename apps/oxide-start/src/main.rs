@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod bar;
+mod diagnostic;
 use egui::{Color32, Context, RichText, vec2};
 use oxide_ui::*;
 use std::{
@@ -127,6 +128,7 @@ struct Start {
     error: String,
     first: bool,
     settings: Option<Preferences>,
+    info: diagnostic::Info,
 }
 impl Start {
     fn draw(&mut self, ctx: &Context) -> Option<usize> {
@@ -153,6 +155,13 @@ impl Start {
                         }
                         if ui.button("Ajustes").clicked() {
                             self.settings = Some(Preferences::load())
+                        }
+                        if ui
+                            .button("Estado")
+                            .on_hover_text("Verificar paquete")
+                            .clicked()
+                        {
+                            self.info.start(ctx, &self.root);
                         }
                         if ui.available_width() > 125. {
                             ui.label(RichText::new("Edición portátil").color(palette(ctx).muted));
@@ -297,6 +306,9 @@ impl Start {
                     }
                 });
             });
+        if self.info.show(ctx) {
+            launch = None;
+        }
         if let Some(mut pref) = self.settings {
             launch = None;
             let mut apply = false;
@@ -365,6 +377,12 @@ impl eframe::App for Start {
 fn main() -> eframe::Result {
     let exe = std::env::current_exe().expect("Ubicación del lanzador");
     let root = exe.parent().unwrap().to_owned();
+    if std::env::args_os().nth(1).is_some_and(|a| a == "--verify") {
+        if diagnostic::check(&root).is_err() {
+            std::process::exit(3);
+        }
+        return Ok(());
+    }
     if std::env::args_os().nth(1).is_some_and(|a| a == "--bar") {
         return bar::run(root);
     }
@@ -393,6 +411,7 @@ fn main() -> eframe::Result {
                 error: String::new(),
                 first: true,
                 settings: None,
+                info: Default::default(),
             }))
         }),
     )
@@ -417,6 +436,7 @@ mod tests {
             error: String::new(),
             first: true,
             settings: None,
+            info: Default::default(),
         };
         let out = ctx.run(Default::default(), |ctx| {
             assert!(start.draw(ctx).is_none());
