@@ -212,12 +212,15 @@ impl Bar {
         self.events.insert(0, msg);
         self.events.truncate(16);
     }
-    fn launch(&mut self, i: usize) {
-        let title = if i == 3 { "Inicio" } else { TILES[i].title };
-        let cmd = if i == 3 {
-            Ok(Command::new(self.root.join("oxide-start.exe")))
+    fn launch(&mut self, i: Option<usize>) {
+        let (title, cmd) = if let Some(index) = i {
+            let tile = &TILES[index];
+            (tile.title, command(&self.root, tile))
         } else {
-            command(&self.root, &TILES[i])
+            (
+                "Inicio",
+                Ok(Command::new(self.root.join("oxide-start.exe"))),
+            )
         };
         let msg = match cmd.and_then(|mut cmd| cmd.spawn().map(|_| ()).map_err(|e| e.to_string())) {
             Ok(()) => format!("Abierto · {title}"),
@@ -254,42 +257,130 @@ impl eframe::App for Bar {
             self.change(ctx, self.tab)
         }
         let mut action = None;
-        egui::CentralPanel::default().frame(egui::Frame::new().fill(palette(ctx).panel).inner_margin(10)).show(ctx,|ui|{
- if self.expanded{
- ui.set_max_width(ui.available_width());
- ui.heading(if self.tab==0{"Ventanas abiertas"}else{"Avisos de Oxide"});
- egui::ScrollArea::vertical().max_height(165.).auto_shrink([false,false]).show(ui,|ui|{
- if self.tab==0{
- for(i,t)in self.windows.iter().enumerate(){
- ui.horizontal(|ui|{
- if ui.add_enabled(!t.minimized,egui::Button::new("Minimizar")).clicked(){action=Some((i,true))}
- if ui.button(if t.minimized{"Restaurar"}else{"Activar"}).clicked(){action=Some((i,false))}
- ui.add(egui::Label::new(&t.title).truncate());
- });
- }
- }else{
- if ui.button("Enviar aviso de prueba").clicked(){
- let ok=self.tray.notify("Barra activa. Puedes cerrarla con Salir.");
- self.event(if ok{"Aviso enviado a Windows"}else{"Bandeja no disponible. Los avisos locales siguen activos."}.into())
- }
- for msg in &self.events{ui.label(msg);}
- }
- });
- ui.separator();
- }
- ui.horizontal_centered(|ui|{
- if primary(ui,"Inicio").clicked(){self.launch(3)}
- for (i,title) in ["Files","Photos","Monitor"].iter().enumerate(){if ui.button(*title).clicked(){self.launch(i)}}
- ui.separator();
- if ui.button(format!("Ventanas ({})",self.windows.len())).clicked(){self.change(ctx,0)}
- if ui.button("Avisos").on_hover_text(&self.notice).clicked(){self.change(ctx,1)}
- ui.with_layout(egui::Layout::right_to_left(egui::Align::Center),|ui|{
- if ui.button("Salir").clicked(){ctx.send_viewport_cmd(egui::ViewportCommand::Close)}
- let mut clock=SYSTEMTIME::default(); unsafe { GetLocalTime(&mut clock); }ui.label(format!("{:02}:{:02}",clock.wHour,clock.wMinute));
- if ui.available_width()>140.{ui.add(egui::Label::new(RichText::new(&self.notice).color(palette(ctx).muted)).truncate());}
- });
- });
- });
+        egui::CentralPanel::default()
+            .frame(egui::Frame::new().fill(palette(ctx).panel).inner_margin(10))
+            .show(ctx, |ui| {
+                if self.expanded {
+                    ui.set_max_width(ui.available_width());
+                    ui.heading(if self.tab == 0 {
+                        "Ventanas abiertas"
+                    } else {
+                        "Avisos de Oxide"
+                    });
+                    egui::ScrollArea::vertical()
+                        .id_salt(self.tab)
+                        .max_height(165.)
+                        .auto_shrink([false, false])
+                        .show(ui, |ui| {
+                            if self.tab == 0 {
+                                if self.windows.is_empty() {
+                                    ui.label("No hay otras ventanas abiertas.");
+                                }
+                                for (i, t) in self.windows.iter().enumerate() {
+                                    ui.horizontal(|ui| {
+                                        if ui
+                                            .add_enabled(
+                                                !t.minimized,
+                                                egui::Button::new("Minimizar"),
+                                            )
+                                            .clicked()
+                                        {
+                                            action = Some((i, true));
+                                        }
+                                        if ui
+                                            .button(if t.minimized {
+                                                "Restaurar"
+                                            } else {
+                                                "Activar"
+                                            })
+                                            .clicked()
+                                        {
+                                            action = Some((i, false));
+                                        }
+                                        ui.add(egui::Label::new(&t.title).truncate())
+                                            .on_hover_text(&t.title);
+                                    });
+                                }
+                            } else {
+                                ui.horizontal(|ui| {
+                                    if ui.button("Enviar aviso de prueba").clicked() {
+                                        let ok = self
+                                            .tray
+                                            .notify("Barra activa. Puedes cerrarla con Salir.");
+                                        let status = if ok {
+                                            "Aviso enviado a Windows"
+                                        } else {
+                                            "Aviso local · Bandeja no disponible"
+                                        };
+                                        self.event(status.into());
+                                    }
+                                    if ui.button("Limpiar").clicked() {
+                                        self.events.clear();
+                                        self.notice.clear();
+                                    }
+                                });
+                                if self.events.is_empty() {
+                                    ui.label("Sin avisos pendientes");
+                                }
+                                for msg in &self.events {
+                                    ui.label(msg);
+                                }
+                            }
+                        });
+                    ui.separator();
+                }
+                ui.horizontal_centered(|ui| {
+                    let width = ui.available_width();
+                    if primary(ui, "Inicio").clicked() {
+                        self.launch(None)
+                    }
+                    for (i, title, min) in [
+                        (0, "Files", 475.),
+                        (1, "Photos", 545.),
+                        (6, "Writer", 625.),
+                        (7, "Browser", 720.),
+                        (2, "Monitor", 805.),
+                    ] {
+                        if width >= min && ui.button(title).clicked() {
+                            self.launch(Some(i))
+                        }
+                    }
+                    ui.separator();
+                    if ui
+                        .selectable_label(
+                            self.expanded && self.tab == 0,
+                            format!("Ventanas ({})", self.windows.len()),
+                        )
+                        .clicked()
+                    {
+                        self.last = None;
+                        self.change(ctx, 0)
+                    }
+                    if ui
+                        .selectable_label(self.expanded && self.tab == 1, "Avisos")
+                        .on_hover_text(&self.notice)
+                        .clicked()
+                    {
+                        self.change(ctx, 1)
+                    }
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.button("Salir").clicked() {
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Close)
+                        }
+                        if width > 430. {
+                            let mut clock = SYSTEMTIME::default();
+                            unsafe {
+                                GetLocalTime(&mut clock);
+                            }
+                            ui.label(format!("{:02}:{:02}", clock.wHour, clock.wMinute));
+                        }
+                        if ui.available_width() > 130. {
+                            let status = RichText::new(&self.notice).color(palette(ctx).muted);
+                            ui.add(egui::Label::new(status).truncate());
+                        }
+                    });
+                });
+            });
         if let Some((i, min)) = action {
             if !self.windows[i].activate(min) {
                 self.event("Windows no permitió cambiar la ventana".into())

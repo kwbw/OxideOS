@@ -78,17 +78,47 @@ fn command(root: &Path, tile: &Tile) -> Result<Command, String> {
     }
     Ok(cmd)
 }
-fn matches(q: &str) -> Vec<usize> {
-    let q = q.trim().to_lowercase();
-    TILES
-        .iter()
-        .enumerate()
-        .filter(|(_, t)| {
-            format!("{} {}", t.title, t.description)
-                .to_lowercase()
-                .contains(&q)
+fn search_terms(t: &Tile) -> &'static str {
+    if t.arg.is_some() {
+        return "";
+    }
+    match t.app {
+        "oxide-files.exe" => "explorador directorios explorer",
+        "oxide-photos.exe" => "visor fotos imágenes imagen png jpg",
+        "oxide-writer.exe" => "editor escribir texto word procesador",
+        "oxide-browser.exe" => "navegador internet buscar web",
+        "oxide-monitor.exe" => "administrador tareas rendimiento ram",
+        _ => "",
+    }
+}
+
+fn normalize(q: &str) -> String {
+    q.to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'á' => 'a',
+            'é' => 'e',
+            'í' => 'i',
+            'ó' => 'o',
+            'ú' | 'ü' => 'u',
+            _ => c,
         })
-        .map(|(i, _)| i)
+        .collect()
+}
+fn matches(q: &str) -> Vec<usize> {
+    let q = normalize(q);
+    [0, 1, 6, 7, 2, 3, 4, 5]
+        .into_iter()
+        .filter(|&i| {
+            let t = &TILES[i];
+            let text = normalize(&format!(
+                "{} {} {}",
+                t.title,
+                t.description,
+                search_terms(t)
+            ));
+            q.split_whitespace().all(|word| text.contains(word))
+        })
         .collect()
 }
 struct Start {
@@ -124,7 +154,9 @@ impl Start {
                         if ui.button("Ajustes").clicked() {
                             self.settings = Some(Preferences::load())
                         }
-                        ui.label(RichText::new("Edición portátil").color(palette(ctx).muted));
+                        if ui.available_width() > 125. {
+                            ui.label(RichText::new("Edición portátil").color(palette(ctx).muted));
+                        }
                     });
                 });
                 ui.add_space(8.);
@@ -250,7 +282,15 @@ impl Start {
                                 if r.clicked() {
                                     launch = Some(i)
                                 }
-                                r.on_hover_text(t.app);
+                                r.widget_info(|| {
+                                    egui::WidgetInfo::labeled(
+                                        egui::WidgetType::Button,
+                                        true,
+                                        t.title,
+                                    )
+                                });
+                                r.on_hover_cursor(egui::CursorIcon::PointingHand)
+                                    .on_hover_text(t.description);
                             }
                         });
                         ui.add_space(9.);
@@ -363,6 +403,11 @@ mod tests {
     #[test]
     fn search_and_ui() {
         assert_eq!(matches(" CPU "), vec![2]);
+        assert_eq!(matches("IMAGENES"), vec![1]);
+        assert_eq!(matches("navegador"), vec![7]);
+        assert_eq!(matches("texto docx"), vec![6]);
+        assert_eq!(matches("explorador"), vec![0]);
+        assert_eq!(matches("").len(), TILES.len());
         assert!(matches("xyzzy").is_empty());
         let ctx = Context::default();
         fluent(&ctx);
