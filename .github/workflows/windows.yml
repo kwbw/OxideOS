@@ -77,8 +77,10 @@ jobs:
               throw "No se pudo iniciar $app"
             }
           }
+          $bar = Start-Process -FilePath (Resolve-Path "probe/oxide-start.exe").Path -ArgumentList '--bar' -WindowStyle Normal -PassThru
+          if (!$bar.WaitForExit(45000) -or $bar.ExitCode -ne 0) { throw 'No se pudo iniciar la barra' }
           for ($i=0; $i -lt 45 -and !(Test-Path probe/photos-small.png); $i++) { Start-Sleep 1 }
-          foreach ($app in 'start','files','photos','monitor') {
+          foreach ($app in 'start','files','photos','monitor','bar') {
             $png = Get-Item "probe/$app-small.png"
             $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($png.FullName))
             for ($i=0; $i -lt $b64.Length; $i+=3000) {
@@ -87,7 +89,7 @@ jobs:
           }
           New-Item -ItemType Directory -Path "captures/$tag" -Force | Out-Null
           Copy-Item -Path probe/*.png -Destination "captures/$tag"
-          foreach ($app in 'start','files','photos','monitor') {
+          foreach ($app in 'start','files','photos','monitor','bar') {
             foreach ($suffix in '','-small') {
               Remove-Item -LiteralPath "probe/$app$suffix.png"
             }

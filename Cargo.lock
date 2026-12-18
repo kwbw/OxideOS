@@ -1966,6 +1966,7 @@ dependencies = [
  "eframe",
  "egui",
  "oxide-ui",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

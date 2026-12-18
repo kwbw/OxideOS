@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod bar;
 use egui::{Color32, Context, RichText, vec2};
 use oxide_ui::*;
 use std::{
@@ -100,6 +101,14 @@ impl Start {
                     );
                     ui.heading("Inicio");
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.button("Barra de tareas").clicked() {
+                            if let Err(e) = Command::new(self.root.join("oxide-start.exe"))
+                                .arg("--bar")
+                                .spawn()
+                            {
+                                self.error = e.to_string()
+                            }
+                        }
                         if ui.button("Ajustes").clicked() {
                             self.settings = Some(Preferences::load())
                         }
@@ -263,6 +272,9 @@ impl eframe::App for Start {
 fn main() -> eframe::Result {
     let exe = std::env::current_exe().expect("Ubicación del lanzador");
     let root = exe.parent().unwrap().to_owned();
+    if std::env::args_os().nth(1).is_some_and(|a| a == "--bar") {
+        return bar::run(root);
+    }
     if std::env::args_os()
         .nth(1)
         .is_some_and(|a| a == "--check-package")

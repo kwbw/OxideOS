@@ -21,7 +21,7 @@ fn style(ctx: &Context, dark: bool) {
     };
     s.visuals.override_text_color = Some(p.text);
     s.visuals.panel_fill = p.panel;
-    s.visuals.selection.bg_fill = BLUE;
+    s.visuals.selection.bg_fill = p.active;
     s.spacing.item_spacing = vec2(8., 8.);
     s.spacing.button_padding = vec2(12., 7.);
     for w in [
