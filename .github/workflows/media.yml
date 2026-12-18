@@ -19,7 +19,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path portable/Muestras/Subcarpeta -Force | Out-Null
-          foreach ($name in 'oxide-writer.exe','oxide-files.exe','oxide-start.exe','oxide-monitor.exe','oxide-photos.exe','PRUEBA-VM.md','VERSION.txt','Muestras/01 - Horizonte.png','Muestras/02 - Vertical.png','Muestras/Subcarpeta/03 - Cuadrícula.png'){
+          foreach ($name in 'oxide-browser.exe','oxide-writer.exe','oxide-files.exe','oxide-start.exe','oxide-monitor.exe','oxide-photos.exe','PRUEBA-VM.md','VERSION.txt','Muestras/01 - Horizonte.png','Muestras/02 - Vertical.png','Muestras/Subcarpeta/03 - Cuadrícula.png'){
             'Fixture only' | Set-Content -LiteralPath (Join-Path portable $name)
           }
           Get-ChildItem portable -Filter *.exe | ForEach-Object {

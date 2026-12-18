@@ -55,6 +55,12 @@ const TILES: &[Tile] = &[
         app: "oxide-writer.exe",
         arg: None,
     },
+    Tile {
+        title: "Oxide Browser",
+        description: "Web y favoritos",
+        app: "oxide-browser.exe",
+        arg: None,
+    },
 ];
 fn command(root: &Path, tile: &Tile) -> Result<Command, String> {
     let exe = root.join(tile.app);
@@ -213,6 +219,19 @@ impl Start {
                                                 (2., Color32::WHITE),
                                             );
                                         }
+                                    }
+                                    7 => {
+                                        p.circle_filled(c, 20., Color32::from_rgb(0, 140, 143));
+                                        p.circle_stroke(c, 14., (1.5, Color32::WHITE));
+                                        p.line_segment(
+                                            [c - vec2(14., 0.), c + vec2(14., 0.)],
+                                            (1.5, Color32::WHITE),
+                                        );
+                                        p.add(egui::epaint::EllipseShape::stroke(
+                                            c,
+                                            vec2(6., 14.),
+                                            (1.5, Color32::WHITE),
+                                        ));
                                     }
                                     _ => photo_mark(ui, c, 40.),
                                 }

@@ -34,7 +34,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           New-Item -ItemType Directory -Path portable | Out-Null
-          Copy-Item target/release/oxide-writer.exe,target/release/oxide-files.exe,target/release/oxide-photos.exe,target/release/oxide-monitor.exe,target/release/oxide-start.exe,PRUEBA-VM.md portable
+          Copy-Item target/release/oxide-browser.exe,target/release/oxide-writer.exe,target/release/oxide-files.exe,target/release/oxide-photos.exe,target/release/oxide-monitor.exe,target/release/oxide-start.exe,PRUEBA-VM.md portable
           cargo run --release --locked -p oxide-files --example charts -- portable/Muestras
           if ($LASTEXITCODE -ne 0) { throw 'Falló la generación de patrones' }
           if (@(Get-ChildItem portable/Muestras -Recurse -Filter *.png).Count -ne 3) { throw 'Faltan muestras' }
@@ -44,7 +44,7 @@ jobs:
           Get-ChildItem portable -Filter *.exe | Sort-Object Name | ForEach-Object {
             "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)"
           } | Set-Content portable/SHA256SUMS.txt
-          if (@(Get-Content portable/SHA256SUMS.txt).Count -ne 5) { throw 'Falta un ejecutable' }
+          if (@(Get-Content portable/SHA256SUMS.txt).Count -ne 6) { throw 'Falta un ejecutable' }
           $digest = ./tools/New-OxideManifest.ps1
           "SHA-256 de PACKAGE.sha256 · $digest" >> $env:GITHUB_STEP_SUMMARY
       - name: Registro opcional y reversión de Abrir con
@@ -64,7 +64,7 @@ jobs:
       - name: Probar ventanas nativas en la VM
         shell: pwsh
         run: |
-          cargo build --release --workspace --locked --features oxide-ui/vm-check,oxide-writer/fixtures
+          cargo build --release --workspace --locked --features oxide-ui/vm-check,oxide-writer/fixtures,oxide-browser/fixtures
           if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación de comprobación' }
           New-Item -ItemType Directory -Path probe | Out-Null
           Copy-Item target/release/oxide-*.exe probe
@@ -108,6 +108,17 @@ jobs:
             }
           }
           }
+      - name: Verificar navegador con dos pestañas y descarga en localhost
+        shell: pwsh
+        run: |
+          $env:OXIDE_VM_CHECK='1'
+          $app = Start-Process -FilePath (Resolve-Path probe/oxide-browser.exe).Path -WindowStyle Normal -PassThru -RedirectStandardError browser.err
+          if (!$app.WaitForExit(65000) -or $app.ExitCode -ne 0) {
+            Get-Content browser.err
+            if (Test-Path browser-check.txt) { Get-Content browser-check.txt }
+            throw 'Fallo en Browser'
+          }
+          if ((Get-Content browser-check.txt -Raw) -ne 'tabs bookmarks download OK') {throw 'Prueba incompleta'}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
