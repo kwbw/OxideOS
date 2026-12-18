@@ -21,6 +21,7 @@ El porcentaje es una estimación del alcance entregado. Cada punto vale un punto
 | Revisión Crystal | −4 al retirar Inicio propio y −3 al reservar puntos para Live | 55 % | [Última versión previa a Crystal](https://github.com/kwbw/OxideOS/actions/runs/50314405113) |
 | Crystal UI | +2 por paleta e iconos en ventanas y ejecutables | 57 % | [Seis iconos distintos extraídos y capturas en dos temas](https://github.com/kwbw/OxideOS/actions/runs/50381937462) |
 | Crystal Dock | +2 por forma flotante y transparencia opcional | 59 % | [Comprobaciones de la región y opacidad con Win32](https://github.com/kwbw/OxideOS/actions/runs/50382225038) |
+| Escritorio Crystal | +1 por accesos directos opcionales y reversibles | 60 % | [Creación en el escritorio de la VM, retirada y conflictos en otra VM](https://github.com/kwbw/OxideOS/actions/runs/50383064578) |
 
 ## Cambio de alcance
 
@@ -56,7 +57,7 @@ La versión Crystal conserva Explorer, el menú Inicio y la barra de Windows. El
 - [x] 5 · Barra de tareas y gestión de ventanas.
 - [x] 2 · Paleta Crystal y Carbon compartida con seis iconos nativos verificados.
 - [x] 2 · Dock flotante con contorno y transparencia comprobados mediante Win32.
-- [ ] 1 · Accesos directos de escritorio con creación y retirada verificadas.
+- [x] 1 · Accesos directos de escritorio con creación y retirada verificadas.
 - [x] 3 · Bandeja y notificaciones.
 - [x] 3 · Asociaciones de archivos opcionales y reversibles.
 - [ ] 2 · Inicio y búsqueda nativos, activación y salida del Dock verificados en Windows 11.

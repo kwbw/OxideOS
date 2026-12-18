@@ -4,9 +4,9 @@
 
 Aplicaciones en Rust para Windows 11 con los temas Crystal y Carbon. Conserva Explorer y el menú Inicio de Windows. Incluye Files, Photos, Writer, Browser, Monitor y un lanzador de pruebas con Dock opcional. El paquete se ejecuta sin instalar. El [generador de medios](tools/MEDIA.md) está en fase experimental.
 
-## Progreso hacia OxideOS 1.0 · 59 %
+## Progreso hacia OxideOS 1.0 · 60 %
 
-**███████████░░░░░░░░░** 59 de 100 puntos
+**████████████░░░░░░░░** 60 de 100 puntos
 
 La meta es una edición personalizada de Windows que se pueda construir, instalar y recuperar. Hoy hay seis aplicaciones compiladas y probadas en una VM de Windows. El nuevo alcance reserva puntos para completar la integración nativa y para Oxide Live. Faltan la instalación y la validación integral en Windows 11.
 
@@ -14,11 +14,11 @@ La meta es una edición personalizada de Windows que se pueda construir, instala
 | --- | ---: | ---: |
 | Base de Rust, Oxide UI y compilación | 8 | 10 |
 | Aplicaciones | 22 | 25 |
-| Escritorio e integración | 15 | 20 |
+| Escritorio e integración | 16 | 20 |
 | Optimización y recuperación | 11 | 15 |
 | Construcción, instalación y actualizaciones | 3 | 15 |
 | Validación del sistema y lanzamiento | 0 | 15 |
-| **Total** | **59** | **100** |
+| **Total** | **60** | **100** |
 
 [Consultar los hitos, el historial y el criterio de puntuación](PROGRESO.md)
 
@@ -33,6 +33,8 @@ La meta es una edición personalizada de Windows que se pueda construir, instala
 [Ventanas capturadas durante las pruebas con archivos de muestra](https://github.com/kwbw/OxideOS/actions/runs/50311581545)
 
 ## Descarga para Windows x64
+
+[Guía del Dock, fondo estático y accesos directos reversibles](tools/CRYSTAL.md)
 
 En [GitHub Actions](https://github.com/kwbw/OxideOS/actions/workflows/windows.yml), abre una ejecución correcta y busca **Oxide-Desktop-Windows-x64** en Artifacts. Es una compilación de desarrollo sin firma. Para evaluarla, usa una máquina virtual de Windows. No requiere cambiar el escritorio ni las asociaciones de archivos.
 
