@@ -7,6 +7,7 @@ El porcentaje es una estimación del alcance entregado. Cada punto vale un punto
 | Versión o corte | Cambio | Total | Evidencia |
 | --- | ---: | ---: | --- |
 | Photos 0.2.0 y Files 0.1.0 | Línea base | 10 % | [Código](https://github.com/kwbw/OxideOS/tree/1026d38811735daf641472a32f91a96845720501) · [Compilación y pruebas en Windows](https://github.com/kwbw/OxideOS/actions/runs/50224306940) |
+| Photos 0.2.0 y Files 0.2.0 | +2 por pestañas y miniaturas | 12 % | [Código](https://github.com/kwbw/OxideOS/tree/f2be738037e09c6b3a5a687b26badb7e291c3b46) · [Pruebas y paquete en Windows](https://github.com/kwbw/OxideOS/actions/runs/50225294881) |
 
 ## Hitos con su valor en puntos
 
@@ -23,7 +24,7 @@ El porcentaje es una estimación del alcance entregado. Cada punto vale un punto
 - [x] 2 · Photos abre imágenes, permite recorrerlas, ampliar y girar la vista.
 - [x] 2 · Files navega, filtra y ofrece vistas de iconos y lista.
 - [ ] 2 · Verificar visualmente ambas aplicaciones y abrir desde Files una foto en Photos en una VM interactiva.
-- [ ] 2 · Pestañas y miniaturas en Files.
+- [x] 2 · Pestañas y miniaturas en Files.
 - [ ] 3 · Crear, copiar, mover, renombrar y enviar a la papelera con pruebas de conflictos y cancelación.
 - [ ] 2 · Photos exporta copias editadas preservando el original.
 - [ ] 3 · Writer abre, edita y guarda un conjunto de documentos DOCX de referencia.

@@ -4,21 +4,21 @@
 
 Aplicaciones en Rust para Windows. Oxide Files y Oxide Photos comparten una interfaz clara inspirada en Fluent. El proyecto todavía no incluye un instalador ni una ISO.
 
-## Progreso hacia OxideOS 1.0 · 10 %
+## Progreso hacia OxideOS 1.0 · 12 %
 
-**██░░░░░░░░░░░░░░░░░░** 10 de 100 puntos
+**██░░░░░░░░░░░░░░░░░░** 12 de 100 puntos
 
 La meta es una edición personalizada de Windows que se pueda construir, instalar y recuperar. Hoy hay dos aplicaciones independientes compiladas y probadas en una VM de Windows. Faltan el escritorio integrado, el instalador y la validación del sistema completo.
 
 | Área | Puntos logrados | Máximo |
 | --- | ---: | ---: |
 | Base de Rust, Oxide UI y compilación | 6 | 10 |
-| Aplicaciones | 4 | 25 |
+| Aplicaciones | 6 | 25 |
 | Escritorio e integración | 0 | 20 |
 | Optimización y recuperación | 0 | 15 |
 | Construcción, instalación y actualizaciones | 0 | 15 |
 | Validación del sistema y lanzamiento | 0 | 15 |
-| **Total** | **10** | **100** |
+| **Total** | **12** | **100** |
 
 [Consultar los hitos, el historial y el criterio de puntuación](PROGRESO.md)
 
@@ -28,10 +28,14 @@ En [GitHub Actions](https://github.com/kwbw/OxideOS/actions/workflows/windows.ym
 
 Extrae ambos ejecutables en la misma carpeta de la VM. Files busca `oxide-photos.exe` junto a su propio ejecutable. Usa únicamente el paquete de una ejecución de confianza.
 
-## Oxide Files · 0.1.0
+El ZIP incluye [la guía para la VM local](PRUEBA-VM.md), dos imágenes de calibración y una cuadrícula en Muestras, los hashes de los ejecutables y el identificador del commit.
+
+## Oxide Files · 0.2.0
 
 Explorador de solo lectura. Abre una carpeta mediante el selector, la barra de dirección (Ctrl + L y Enter) o un argumento de inicio. Incluye historial, carpeta superior, actualización con F5 y accesos rápidos a las ubicaciones habituales del perfil. Si Windows redirige una carpeta, por ejemplo a OneDrive, usa el selector para localizarla.
 
+- Ctrl + T abre la carpeta actual en otra pestaña. Ctrl + Tab cambia de pestaña y Ctrl + W cierra la activa si hay otra abierta. Cada pestaña conserva su historial, filtro y modo de vista.
+- Las miniaturas se cargan en segundo plano para las filas visibles. La caché guarda hasta 96 resultados por pestaña. Pulsa F5 para renovar la vista después de cambiar una foto.
 - Cambia entre iconos y lista. Ordena por nombre en ambos sentidos con las carpetas primero.
 - Filtra por parte del nombre dentro de la carpeta actual. No busca en subcarpetas.
 - Selecciona un elemento para copiar su ruta. El doble clic entra en una carpeta o abre una imagen en Oxide Photos. Otros formatos no se ejecutan.
