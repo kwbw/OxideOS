@@ -7,6 +7,10 @@ using System;
 using System.Runtime.InteropServices;
 public class CrystalGuest {
  [DllImport("user32.dll",CharSet=CharSet.Unicode)]
+ public static extern IntPtr FindWindow(string cls,string title);
+ [DllImport("user32.dll")]
+ public static extern bool ShowWindow(IntPtr window,int mode);
+ [DllImport("user32.dll",CharSet=CharSet.Unicode)]
  public static extern bool SystemParametersInfo(int action,int n,string value,int flags);
  [DllImport("user32.dll")]
  public static extern bool SetProcessDPIAware();
@@ -36,6 +40,9 @@ $bundle=(Get-Item portable).FullName
 $argsLinks=@{Package=$bundle;ExpectedHash=(Get-FileHash portable/PACKAGE.sha256).Hash}
 $old=(Get-ItemProperty 'HKCU:\Control Panel\Desktop').WallPaper
 $apps=@()
+# Keep the runner's pre-existing System Properties dialog out of the frame.
+$dialog=[CrystalGuest]::FindWindow('#32770','System Properties')
+if($dialog -ne [IntPtr]::Zero){[void][CrystalGuest]::ShowWindow($dialog,0)}
 try {
  ./tools/Oxide-Shortcuts.ps1 Create @argsLinks
  [void][CrystalGuest]::SystemParametersInfo(20,0,(Get-Item crystal.bmp).FullName,2)
@@ -49,11 +56,12 @@ try {
  Save-Preview 'desktop'
  $browser=Start-Process -FilePath "$bundle\oxide-browser.exe" -WindowStyle Normal -PassThru
  $apps+=$browser
- Start-Sleep 7
+ Start-Sleep 9
  if($browser.HasExited){throw 'Browser failed'}
  Save-Preview 'browser'
 }finally{
  foreach($app in $apps){if(!$app.HasExited){[void]$app.CloseMainWindow();[void]$app.WaitForExit(4000)}}
  [void][CrystalGuest]::SystemParametersInfo(20,0,[string]$old,2)
+ if($dialog -ne [IntPtr]::Zero){[void][CrystalGuest]::ShowWindow($dialog,8)}
  ./tools/Oxide-Shortcuts.ps1 Remove @argsLinks
 }

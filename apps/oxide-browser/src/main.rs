@@ -91,6 +91,7 @@ struct State {
     done: bool,
 }
 struct Tab {
+    home: bool,
     view: WebView,
     state: Rc<RefCell<State>>,
 }
@@ -128,7 +129,7 @@ impl Browser {
         }
         self.active = i.min(self.tabs.len() - 1);
         for (k, t) in self.tabs.iter().enumerate() {
-            let _ = t.view.set_visible(k == self.active);
+            let _ = t.view.set_visible(k == self.active && !t.home);
         }
         self.input = self.tabs[self.active].state.borrow().location.clone();
         self.editing = false;
@@ -194,14 +195,16 @@ impl Browser {
                 }
                 f.request_repaint();
             });
-        let builder = if let Some(url) = url.filter(|s| web(s)) {
+        let url = url.filter(|s| web(s));
+        let home = url.is_none();
+        let builder = if let Some(url) = url {
             builder.with_url(url)
         } else {
-            builder.with_html(include_str!("welcome.html"))
+            builder.with_visible(false)
         };
         match builder.build_as_child(frame) {
             Ok(view) => {
-                self.tabs.push(Tab { view, state });
+                self.tabs.push(Tab { view, state, home });
                 self.select(self.tabs.len() - 1);
                 self.error.clear();
             }
@@ -209,7 +212,7 @@ impl Browser {
         }
     }
     fn go(&mut self, url: &str) {
-        let Some(t) = self.tabs.get(self.active) else {
+        let Some(t) = self.tabs.get_mut(self.active) else {
             return;
         };
         if let Some(s) = address(url) {
@@ -219,6 +222,9 @@ impl Browser {
             self.error.clear();
             if let Err(e) = t.view.load_url(&s) {
                 self.error = e.to_string()
+            } else if t.home {
+                t.home = false;
+                let _ = t.view.set_visible(true);
             }
         } else {
             self.error = "Usa una dirección HTTP o HTTPS válida".into()
@@ -404,9 +410,38 @@ impl eframe::App for Browser {
             }
         }
         if let Some(t) = self.tabs.get(self.active) {
-            let _ = t
-                .view
-                .set_bounds(bounds(ctx.available_rect(), ctx.pixels_per_point()));
+            if t.home {
+                let p = palette(ctx);
+                egui::CentralPanel::default()
+                    .frame(egui::Frame::new().fill(p.base))
+                    .show(ctx, |ui| {
+                        ui.add_space((ui.available_height() * 0.5 - 106.).max(8.));
+                        ui.vertical_centered(|ui| {
+                            let (r, _) = ui
+                                .allocate_exact_size(egui::Vec2::splat(82.), egui::Sense::hover());
+                            glyph(ui, Glyph::Browser, r.center(), 82.);
+                            ui.label(
+                                RichText::new("Oxide Browser")
+                                    .size(30.)
+                                    .strong()
+                                    .color(p.text),
+                            );
+                            ui.label(
+                                RichText::new(
+                                    "Escribe una dirección o una búsqueda en la barra superior.",
+                                )
+                                .color(p.muted),
+                            );
+                            if primary(ui, "Ver favoritos").clicked() {
+                                self.list = true;
+                            }
+                        });
+                    });
+            } else {
+                let _ = t
+                    .view
+                    .set_bounds(bounds(ctx.available_rect(), ctx.pixels_per_point()));
+            }
         }
         #[cfg(feature = "fixtures")]
         if let Some(mut test) = self.test.take() {
@@ -431,7 +466,8 @@ fn main() -> eframe::Result {
         eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default()
                 .with_icon(app_icon(Glyph::Browser))
-                .with_inner_size([1060., 720.])
+                .with_inner_size([910., 605.])
+                .with_position([35., 22.])
                 .with_min_inner_size([820., 460.]),
             ..Default::default()
         },

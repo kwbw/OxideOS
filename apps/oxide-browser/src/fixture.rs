@@ -72,7 +72,10 @@ impl Test {
         let target = self.dir.join("sample.bin");
         match self.phase {
             0 => {
-                b.add(frame, ctx, Some(self.origin.clone()));
+                assert!(b.tabs[0].home);
+                b.add(frame, ctx, None);
+                b.go(&self.origin);
+                assert!(!b.tabs[1].home);
                 self.phase = 1;
             }
             1 if b.tabs.len() == 2 && b.tabs[1].state.borrow().title == "Oxide local fixture" => {
