@@ -1917,6 +1917,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "oxide-monitor"
+version = "0.1.0"
+dependencies = [
+ "eframe",
+ "egui",
+ "oxide-ui",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "oxide-photos"
 version = "0.3.0"
 dependencies = [
@@ -1925,6 +1935,15 @@ dependencies = [
  "image",
  "oxide-ui",
  "rfd",
+]
+
+[[package]]
+name = "oxide-start"
+version = "0.1.0"
+dependencies = [
+ "eframe",
+ "egui",
+ "oxide-ui",
 ]
 
 [[package]]

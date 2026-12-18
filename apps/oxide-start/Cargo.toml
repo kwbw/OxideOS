@@ -1,0 +1,9 @@
+[package]
+name = "oxide-start"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+oxide-ui = { path = "../../crates/oxide-ui" }
+egui.workspace = true
+eframe = { version = "0.33.3", default-features = false, features = ["default_fonts", "glow", "x11"] }
