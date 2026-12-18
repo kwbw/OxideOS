@@ -1,0 +1,128 @@
+use super::*;
+pub(super) struct Browser {
+    tabs: Vec<Files>,
+    active: usize,
+    serial: u64,
+}
+impl Browser {
+    pub fn new(first: Files) -> Self {
+        Self {
+            tabs: vec![first],
+            active: 0,
+            serial: 0,
+        }
+    }
+    fn add(&mut self, ctx: &Context) {
+        let mut tab = Files::default();
+        let path = &self.tabs[self.active].hist.here;
+        self.serial += 1;
+        tab.id = self.serial;
+        tab.go(
+            ctx,
+            if path.as_os_str().is_empty() {
+                home()
+            } else {
+                path.clone()
+            },
+            Visit::New,
+        );
+        self.tabs.push(tab);
+        self.active = self.tabs.len() - 1;
+    }
+    fn close(&mut self, index: usize) {
+        if self.tabs.len() > 1 {
+            self.tabs.remove(index);
+            if self.active > index {
+                self.active -= 1
+            }
+            self.active = self.active.min(self.tabs.len() - 1);
+        }
+    }
+    fn draw(&mut self, ctx: &Context) {
+        let mut add = ctx.input(|i| i.modifiers.ctrl && i.key_pressed(Key::T));
+        let mut close = ctx
+            .input(|i| i.modifiers.ctrl && i.key_pressed(Key::W))
+            .then_some(self.active);
+        if ctx.input(|i| i.modifiers.ctrl && i.key_pressed(Key::Tab)) {
+            self.active = (self.active + 1) % self.tabs.len()
+        }
+        egui::TopBottomPanel::top("tabs")
+            .frame(egui::Frame::new().fill(CANVAS).inner_margin(6))
+            .show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    add |= action(ui, "+", "Nueva pestaña · Ctrl + T", true).clicked();
+                    egui::ScrollArea::horizontal().show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            for (i, tab) in self.tabs.iter().enumerate() {
+                                let p = &tab.hist.here;
+                                let title =
+                                    p.file_name().unwrap_or(p.as_os_str()).to_string_lossy();
+                                let title = if title.is_empty() {
+                                    "Abriendo…".to_owned()
+                                } else if title.chars().count() > 20 {
+                                    format!("{}…", title.chars().take(19).collect::<String>())
+                                } else {
+                                    title.into_owned()
+                                };
+                                ui.push_id(tab.id, |ui| {
+                                    let r = ui
+                                        .selectable_label(
+                                            self.active == i,
+                                            RichText::new(title).size(15.),
+                                        )
+                                        .on_hover_text(p.display().to_string());
+                                    if r.clicked() {
+                                        self.active = i
+                                    }
+                                    if self.active == i
+                                        && (add || ctx.input(|i| i.key_pressed(Key::Tab)))
+                                    {
+                                        r.scroll_to_me(None)
+                                    }
+                                    if self.tabs.len() > 1
+                                        && ui
+                                            .small_button("×")
+                                            .on_hover_text("Cerrar pestaña")
+                                            .clicked()
+                                    {
+                                        close = Some(i)
+                                    }
+                                    ui.separator();
+                                });
+                            }
+                        });
+                    });
+                });
+            });
+        if let Some(i) = close {
+            self.close(i)
+        }
+        if add {
+            self.add(ctx);
+            ctx.request_repaint()
+        }
+        self.tabs[self.active].draw(ctx)
+    }
+}
+impl eframe::App for Browser {
+    fn update(&mut self, ctx: &Context, _: &mut eframe::Frame) {
+        self.draw(ctx)
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn independent_history_and_last_tab() {
+        let mut b = Browser::new(Files::default());
+        b.tabs[0].search = "viaje".into();
+        b.tabs.push(Files::default());
+        b.active = 1;
+        assert!(b.tabs[1].search.is_empty());
+        b.close(1);
+        b.close(0);
+        assert_eq!(b.tabs.len(), 1);
+        assert_eq!(b.active, 0);
+        assert_eq!(b.tabs[0].search, "viaje");
+    }
+}

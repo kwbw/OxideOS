@@ -1,4 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod tabs;
+mod thumbs;
 use egui::{Color32, Context, Key, RichText, vec2};
 use oxide_ui::*;
 use std::{
@@ -115,6 +117,8 @@ struct Files {
     details: bool,
     reverse: bool,
     reset_scroll: bool,
+    id: u64,
+    previews: thumbs::Cache,
 }
 impl Files {
     fn go(&mut self, ctx: &Context, path: PathBuf, visit: Visit) {
@@ -147,6 +151,7 @@ impl Files {
             Ok((files, skipped)) => {
                 self.hist.accept(job.path.clone(), job.visit);
                 self.address = self.hist.here.display().to_string();
+                self.previews = thumbs::Cache::default();
                 self.items = files;
                 self.skipped = skipped;
                 if !matches!(job.visit, Visit::Refresh) {
@@ -197,6 +202,7 @@ impl Files {
     }
     fn draw(&mut self, ctx: &Context) {
         self.poll();
+        self.previews.poll(ctx);
         let busy = self.pending.is_some();
         let mut visit = None;
         let mut open = None;
@@ -378,7 +384,7 @@ impl Files {
                 };
                 let w = width / cols as f32 - 8.;
                 let h = if self.details { 38. } else { 109. };
-                let mut scroll = egui::ScrollArea::vertical();
+                let mut scroll = egui::ScrollArea::vertical().id_salt(self.id);
                 if std::mem::take(&mut self.reset_scroll) {
                     scroll = scroll.vertical_scroll_offset(0.);
                 }
@@ -416,7 +422,7 @@ impl Files {
                                 if e.dir {
                                     folder(ui, c, size)
                                 } else if e.photo {
-                                    photo_mark(ui, c, size * 0.9)
+                                    self.previews.paint(ui, &e.path, c, size)
                                 } else {
                                     let p = ui.painter();
                                     p.rect_filled(
@@ -483,11 +489,6 @@ impl Files {
         }
     }
 }
-impl eframe::App for Files {
-    fn update(&mut self, ctx: &Context, _: &mut eframe::Frame) {
-        self.draw(ctx)
-    }
-}
 fn main() -> eframe::Result {
     let options = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
@@ -510,7 +511,7 @@ fn main() -> eframe::Result {
                 std::path::absolute(&path).unwrap_or(path),
                 Visit::New,
             );
-            Ok(Box::new(app))
+            Ok(Box::new(tabs::Browser::new(app)))
         }),
     )
 }
