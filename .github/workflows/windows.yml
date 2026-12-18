@@ -47,6 +47,9 @@ jobs:
           if (@(Get-Content portable/SHA256SUMS.txt).Count -ne 4) { throw 'Falta un ejecutable' }
           $digest = ./tools/New-OxideManifest.ps1
           "SHA-256 de PACKAGE.sha256 · $digest" >> $env:GITHUB_STEP_SUMMARY
+      - name: Registro opcional y reversión de Abrir con
+        shell: powershell
+        run: ./tools/Test-OxideOpenWith.ps1
       - name: Probar instalación y reversión de paquetes
         shell: powershell
         run: ./tools/Test-OxidePackage.ps1
