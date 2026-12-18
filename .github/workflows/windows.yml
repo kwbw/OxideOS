@@ -79,7 +79,7 @@ jobs:
       - name: Probar ventanas nativas en la VM
         shell: pwsh
         run: |
-          cargo build --release --workspace --locked --features oxide-ui/vm-check,oxide-writer/fixtures,oxide-browser/fixtures
+          cargo build --release --workspace --locked --features oxide-start/vm-check,oxide-writer/fixtures,oxide-browser/fixtures
           if ($LASTEXITCODE -ne 0) { throw 'Falló la compilación de comprobación' }
           New-Item -ItemType Directory -Path probe | Out-Null
           Copy-Item target/release/oxide-*.exe probe
@@ -105,7 +105,7 @@ jobs:
           }
           $writer = Start-Process -FilePath (Resolve-Path "probe/oxide-writer.exe").Path -WorkingDirectory (Resolve-Path probe).Path -ArgumentList 'Ejemplo.docx' -WindowStyle Normal -PassThru
           if (!$writer.WaitForExit(45000) -or $writer.ExitCode -ne 0) { throw 'Fallo de Writer' }
-          $bar = Start-Process -FilePath (Resolve-Path "probe/oxide-start.exe").Path -ArgumentList '--bar' -WindowStyle Normal -PassThru
+          $bar = Start-Process -FilePath (Resolve-Path "probe/oxide-start.exe").Path -ArgumentList '--dock' -WindowStyle Normal -PassThru
           if (!$bar.WaitForExit(45000) -or $bar.ExitCode -ne 0) { throw 'No se pudo iniciar la barra' }
           for ($i=0; $i -lt 45 -and !(Test-Path probe/photos-small.png); $i++) { Start-Sleep 1 }
           foreach ($app in 'start','files','photos','monitor','bar','writer') {

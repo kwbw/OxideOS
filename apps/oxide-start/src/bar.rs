@@ -187,6 +187,8 @@ struct Bar {
     refresh: Duration,
     expanded: bool,
     positioned: bool,
+    opaque: bool,
+    shape: Option<(i32, i32, bool, bool)>,
     notice: String,
     tab: usize,
     events: Vec<String>,
@@ -200,7 +202,7 @@ impl Bar {
             return;
         }
         let scale = ctx.pixels_per_point();
-        let width = ((area.right - area.left) as f32 / scale - 18.).clamp(400., 1060.);
+        let width = ((area.right - area.left) as f32 / scale - 18.).clamp(360., 510.);
         let height = if self.expanded { 290. } else { 64. };
         let x = area.left as f32 / scale + ((area.right - area.left) as f32 / scale - width) * 0.5;
         let y = (area.bottom as f32 / scale - height - 8.).max(area.top as f32 / scale);
@@ -212,16 +214,9 @@ impl Bar {
         self.events.insert(0, msg);
         self.events.truncate(16);
     }
-    fn launch(&mut self, i: Option<usize>) {
-        let (title, cmd) = if let Some(index) = i {
-            let tile = &TILES[index];
-            (tile.title, command(&self.root, tile))
-        } else {
-            (
-                "Inicio",
-                Ok(Command::new(self.root.join("oxide-start.exe"))),
-            )
-        };
+    fn launch(&mut self, index: usize) {
+        let tile = &TILES[index];
+        let (title, cmd) = (tile.title, command(&self.root, tile));
         let msg = match cmd.and_then(|mut cmd| cmd.spawn().map(|_| ()).map_err(|e| e.to_string())) {
             Ok(()) => format!("Abierto · {title}"),
             Err(e) => {
@@ -238,7 +233,11 @@ impl Bar {
     }
 }
 impl eframe::App for Bar {
-    fn update(&mut self, ctx: &Context, _: &mut eframe::Frame) {
+    fn clear_color(&self, _: &egui::Visuals) -> [f32; 4] {
+        [0.; 4]
+    }
+    fn update(&mut self, ctx: &Context, frame: &mut eframe::Frame) {
+        glass::shape(frame, self.expanded, self.opaque, &mut self.shape);
         if SHOW.swap(false, Ordering::Relaxed) {
             ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(false));
             ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
@@ -257,11 +256,36 @@ impl eframe::App for Bar {
             self.change(ctx, self.tab)
         }
         let mut action = None;
+        let p = palette(ctx);
+        let bg = if ctx.style().visuals.dark_mode {
+            egui::Color32::from_rgb(20, 54, 60)
+        } else {
+            egui::Color32::from_rgb(196, 240, 239)
+        };
+        let radius = if self.expanded { 22 } else { 32 };
         egui::CentralPanel::default()
-            .frame(egui::Frame::new().fill(palette(ctx).panel).inner_margin(10))
+            .frame(
+                egui::Frame::new()
+                    .fill(bg)
+                    .stroke(egui::Stroke::new(1., egui::Color32::from_white_alpha(145)))
+                    .corner_radius(radius as u8)
+                    .inner_margin(egui::Margin::symmetric(16, 9)),
+            )
             .show(ctx, |ui| {
                 if self.expanded {
                     ui.set_max_width(ui.available_width());
+                    ui.horizontal(|ui| {
+                        if ui.selectable_label(self.tab == 0, "Ventanas").clicked() {
+                            self.tab = 0;
+                        }
+                        if ui.selectable_label(self.tab == 1, "Avisos").clicked() {
+                            self.tab = 1;
+                        }
+                        ui.checkbox(&mut self.opaque, "Opaco");
+                        if ui.button("Salir").clicked() {
+                            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+                        }
+                    });
                     ui.heading(if self.tab == 0 {
                         "Ventanas abiertas"
                     } else {
@@ -269,7 +293,7 @@ impl eframe::App for Bar {
                     });
                     egui::ScrollArea::vertical()
                         .id_salt(self.tab)
-                        .max_height(165.)
+                        .max_height(121.)
                         .auto_shrink([false, false])
                         .show(ui, |ui| {
                             if self.tab == 0 {
@@ -330,55 +354,97 @@ impl eframe::App for Bar {
                     ui.separator();
                 }
                 ui.horizontal_centered(|ui| {
-                    let width = ui.available_width();
-                    if primary(ui, "Inicio").clicked() {
-                        self.launch(None)
+                    ui.spacing_mut().item_spacing.x = 4.;
+                    let room = ui.available_width();
+                    let icons = [
+                        (0, Glyph::Files),
+                        (1, Glyph::Photos),
+                        (7, Glyph::Browser),
+                        (6, Glyph::Writer),
+                        (2, Glyph::Monitor),
+                    ];
+                    let slot = ((room - 142.) / 7. - 4.).clamp(25., 45.);
+                    let button =
+                        |ui: &mut egui::Ui, title: &str, icon: Option<Glyph>, running: bool| {
+                            let (r, res) =
+                                ui.allocate_exact_size(vec2(slot, 42.), egui::Sense::click());
+                            res.widget_info(|| {
+                                egui::WidgetInfo::labeled(egui::WidgetType::Button, true, title)
+                            });
+                            let p = palette(ui.ctx());
+                            if res.hovered() || res.has_focus() {
+                                ui.painter().rect_filled(r, 12, p.active);
+                            }
+                            let c = r.center();
+                            if let Some(g) = icon {
+                                glyph(ui, g, c, slot.min(34.));
+                            } else {
+                                ui.painter()
+                                    .circle_stroke(c - vec2(2., 2.), 8., (2., p.text));
+                                ui.painter().line_segment(
+                                    [c + vec2(4., 4.), c + vec2(10., 10.)],
+                                    (2.4, p.text),
+                                );
+                            }
+                            if running {
+                                ui.painter().rect_filled(
+                                    egui::Rect::from_center_size(r.center_bottom(), vec2(16., 3.)),
+                                    2,
+                                    p.accent,
+                                );
+                            }
+                            res.on_hover_cursor(egui::CursorIcon::PointingHand)
+                                .on_hover_text(title)
+                                .clicked()
+                        };
+                    for search in [false, true] {
+                        let name = if search {
+                            "Buscar en Windows"
+                        } else {
+                            "Inicio de Windows"
+                        };
+                        if button(ui, name, (!search).then_some(Glyph::Start), false)
+                            && !glass::shell(search)
+                        {
+                            self.event(format!("No se pudo abrir {name}"));
+                        }
                     }
-                    for (i, title, min) in [
-                        (0, "Files", 475.),
-                        (1, "Photos", 545.),
-                        (6, "Writer", 625.),
-                        (7, "Browser", 720.),
-                        (2, "Monitor", 805.),
-                    ] {
-                        if width >= min && ui.button(title).clicked() {
-                            self.launch(Some(i))
+                    for (index, g) in icons {
+                        let tile = &TILES[index];
+                        let active = self.windows.iter().position(|t| t.title == tile.title);
+                        if button(ui, tile.title, Some(g), active.is_some()) {
+                            if let Some(i) = active.filter(|_| !ctx.input(|i| i.modifiers.shift)) {
+                                action = Some((i, false));
+                            } else {
+                                self.launch(index);
+                            }
                         }
                     }
                     ui.separator();
-                    if ui
-                        .selectable_label(
-                            self.expanded && self.tab == 0,
-                            format!("Ventanas ({})", self.windows.len()),
-                        )
-                        .clicked()
-                    {
+                    let (rect, r) = ui.allocate_exact_size(vec2(29., 35.), egui::Sense::click());
+                    let c = rect.center();
+                    for d in [-1., 1.] {
+                        ui.painter()
+                            .line_segment([c + vec2(d * 6., 3.), c - vec2(0., 3.)], (2., p.text));
+                    }
+                    if r.on_hover_text("Ventanas abiertas").clicked() {
                         self.last = None;
-                        self.change(ctx, 0)
+                        self.change(ctx, 0);
+                    }
+                    let mut clock = SYSTEMTIME::default();
+                    unsafe {
+                        GetLocalTime(&mut clock);
                     }
                     if ui
-                        .selectable_label(self.expanded && self.tab == 1, "Avisos")
-                        .on_hover_text(&self.notice)
+                        .add(
+                            egui::Button::new(format!("{:02}:{:02}", clock.wHour, clock.wMinute))
+                                .frame(false),
+                        )
+                        .on_hover_text(format!("Avisos y opciones · {}", self.notice))
                         .clicked()
                     {
-                        self.change(ctx, 1)
+                        self.change(ctx, 1);
                     }
-                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.button("Salir").clicked() {
-                            ctx.send_viewport_cmd(egui::ViewportCommand::Close)
-                        }
-                        if width > 430. {
-                            let mut clock = SYSTEMTIME::default();
-                            unsafe {
-                                GetLocalTime(&mut clock);
-                            }
-                            ui.label(format!("{:02}:{:02}", clock.wHour, clock.wMinute));
-                        }
-                        if ui.available_width() > 130. {
-                            let status = RichText::new(&self.notice).color(palette(ctx).muted);
-                            ui.add(egui::Label::new(status).truncate());
-                        }
-                    });
                 });
             });
         if let Some((i, min)) = action {
@@ -392,10 +458,13 @@ impl eframe::App for Bar {
 }
 pub fn run(root: PathBuf) -> eframe::Result {
     eframe::run_native(
-        "Oxide Barra",
+        "Oxide Crystal Dock",
         eframe::NativeOptions {
             viewport: egui::ViewportBuilder::default()
-                .with_inner_size([980., 64.])
+                .with_inner_size([510., 64.])
+                .with_icon(app_icon(Glyph::Start))
+                .with_transparent(true)
+                .with_taskbar(false)
                 .with_decorations(false)
                 .with_always_on_top()
                 .with_resizable(false),
@@ -418,6 +487,8 @@ pub fn run(root: PathBuf) -> eframe::Result {
                 refresh: Preferences::load().refresh(),
                 expanded: false,
                 positioned: false,
+                opaque: false,
+                shape: None,
                 notice: status.clone(),
                 events: vec![status],
                 tab: 0,

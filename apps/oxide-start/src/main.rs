@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod bar;
 mod diagnostic;
+mod glass;
 use egui::{Context, RichText, vec2};
 use oxide_ui::*;
 use std::{
@@ -145,9 +146,9 @@ impl Start {
                     );
                     ui.heading("Inicio");
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        if ui.button("Barra de tareas").clicked() {
+                        if ui.button("Crystal Dock").clicked() {
                             if let Err(e) = Command::new(self.root.join("oxide-start.exe"))
-                                .arg("--bar")
+                                .arg("--dock")
                                 .spawn()
                             {
                                 self.error = e.to_string()
@@ -337,7 +338,10 @@ fn main() -> eframe::Result {
         }
         return Ok(());
     }
-    if std::env::args_os().nth(1).is_some_and(|a| a == "--bar") {
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|a| a == "--bar" || a == "--dock")
+    {
         return bar::run(root);
     }
     if std::env::args_os()
