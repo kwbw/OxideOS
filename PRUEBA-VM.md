@@ -1,0 +1,33 @@
+# Prueba de OxideOS en una VM local
+
+Paquete portátil para Windows x64. Contiene dos aplicaciones independientes sin firma. No incluye Windows, ISO ni instalador.
+
+1. Usa una VM de Windows 11 x64 con controlador gráfico acelerado compatible con OpenGL. Guarda un punto de control. No necesitas compartir carpetas del anfitrión.
+2. Descarga el ZIP de una ejecución correcta del repositorio kwbw/OxideOS dentro de la VM. Extrae todo en una carpeta local. Conserva los dos EXE juntos. No se requieren permisos de administrador.
+3. Abre PowerShell en esa carpeta y compara los hashes de los ejecutables con SHA256SUMS.txt usando el comando siguiente. Si difieren, descarta esa copia. El manifiesto permite detectar daños y no sustituye una firma del editor.
+
+~~~powershell
+Get-FileHash -Algorithm SHA256 -Path .\oxide-files.exe, .\oxide-photos.exe
+~~~
+
+## Recorrido de aceptación
+
+Desde esa misma carpeta, ejecuta en la VM:
+
+~~~powershell
+.\oxide-files.exe .\Muestras
+~~~
+
+| Paso | Qué debería ocurrir |
+| --- | --- |
+| Esperar la carga | Aparecen una subcarpeta y dos miniaturas de colores, una horizontal y una vertical. |
+| Pulsar Ctrl + T y entrar en Subcarpeta | Aparece una cuadrícula con un círculo blanco. La pestaña anterior conserva las dos fotos. |
+| Usar Ctrl + Tab y filtrar por Vertical | Solo aparece el PNG vertical. Borrar el filtro devuelve los tres elementos. |
+| Abrir Horizonte con doble clic | Se abre Photos y el cuadrado amarillo queda arriba a la izquierda. |
+| Pulsar R, ampliar y arrastrar | El cuadrado pasa arriba a la derecha. La rueda amplía sobre el cursor y el arrastre mueve la imagen ampliada. |
+| Pulsar 0, F11 y Esc | La imagen vuelve a caber y se puede salir de pantalla completa. |
+| Avanzar con la flecha derecha | Se muestra el patrón vertical. El círculo debe seguir siendo redondo. |
+| Pulsar F5 y volver al primer archivo | El giro temporal no modifica el PNG original. |
+| Cambiar la escala de pantalla en la VM entre 100 % y 150 % | Comprobar legibilidad y ausencia de botones cortados. |
+
+Cierra ambas aplicaciones al terminar. Registra el commit de VERSION.txt, versión de Windows, hipervisor, GPU virtual, escala de pantalla y resultado por paso. Si no aparece la ventana, revisa la compatibilidad OpenGL de la GPU virtual. No cambies la protección de Windows para abrir la aplicación.

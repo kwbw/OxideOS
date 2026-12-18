@@ -125,4 +125,48 @@ mod tests {
         assert_eq!(b.active, 0);
         assert_eq!(b.tabs[0].search, "viaje");
     }
+
+    #[test]
+    fn real_tabs_navigate_and_render() {
+        let dir = env::temp_dir().join(format!("oxide-tabs-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let file = dir.join("foto.png");
+        image::DynamicImage::new_rgb8(240, 160).save(&file).unwrap();
+        let ctx = Context::default();
+        fluent(&ctx);
+        let mut b = Browser::new(Files::default());
+        b.tabs[0].go(&ctx, dir.clone(), Visit::New);
+        let draw = |browser: &mut Browser| {
+            for _ in 0..300 {
+                let input = egui::RawInput {
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        vec2(880., 580.),
+                    )),
+                    ..Default::default()
+                };
+                let out = ctx.run(input, |ctx| browser.draw(ctx));
+                if out
+                    .textures_delta
+                    .set
+                    .iter()
+                    .any(|(_, d)| d.image.size() == [120, 80])
+                {
+                    return;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            panic!("No se obtuvo la textura de miniatura");
+        };
+        draw(&mut b);
+        b.tabs[0].search = "foto".into();
+        b.add(&ctx);
+        draw(&mut b);
+        assert_eq!(b.tabs[1].hist.here, dir);
+        assert!(b.tabs[1].search.is_empty());
+        b.close(1);
+        assert_eq!(b.tabs[0].search, "foto");
+        fs::remove_file(file).unwrap();
+        fs::remove_dir(dir).unwrap();
+    }
 }

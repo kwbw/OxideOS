@@ -12,10 +12,22 @@ jobs:
           persist-credentials: false
       - run: cargo test --workspace --locked --release
       - run: cargo build --release --locked --workspace
+      - name: Preparar paquete portátil para la VM
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          New-Item -ItemType Directory -Path portable | Out-Null
+          Copy-Item target/release/oxide-files.exe,target/release/oxide-photos.exe,PRUEBA-VM.md portable
+          cargo run --release --locked -p oxide-files --example charts -- portable/Muestras
+          if ($LASTEXITCODE -ne 0) { throw 'Falló la generación de patrones' }
+          if (@(Get-ChildItem portable/Muestras -Recurse -Filter *.png).Count -ne 3) { throw 'Faltan muestras' }
+          $env:GITHUB_SHA | Set-Content portable/VERSION.txt
+          Get-ChildItem portable -Filter *.exe | Sort-Object Name | ForEach-Object {
+            "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)"
+          } | Set-Content portable/SHA256SUMS.txt
+          if (@(Get-Content portable/SHA256SUMS.txt).Count -ne 2) { throw 'Falta un ejecutable' }
       - uses: actions/upload-artifact@v4
         with:
           name: Oxide-Desktop-Windows-x64
-          path: |
-            target/release/oxide-photos.exe
-            target/release/oxide-files.exe
+          path: portable/
           if-no-files-found: error
