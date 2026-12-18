@@ -10,6 +10,7 @@ El porcentaje es una estimación del alcance entregado. Cada punto vale un punto
 | Photos 0.2.0 y Files 0.2.0 | +2 por pestañas y miniaturas | 12 % | [Código](https://github.com/kwbw/OxideOS/tree/f2be738037e09c6b3a5a687b26badb7e291c3b46) · [Pruebas y paquete en Windows](https://github.com/kwbw/OxideOS/actions/runs/50225294881) |
 | Photos y Files 0.3.0 | +3 por operaciones de archivos y recuperación, +2 por exportación PNG | 17 % | [Código](https://github.com/kwbw/OxideOS/tree/826261cac686284b84b29268dd59d9a38d243949) · [15 pruebas en Windows y paquete para VM](https://github.com/kwbw/OxideOS/actions/runs/50226275865) |
 | Inicio y Monitor 0.1 | +4 por el lanzador de la suite y +2 por proceso, CPU y memoria | 23 % | [Código](https://github.com/kwbw/OxideOS/tree/0dd545eb239e4e2e542cb4359bdbc41b757d4c08) · [19 pruebas y comprobación de rutas](https://github.com/kwbw/OxideOS/actions/runs/50307507674) |
+| Integración visual y búsqueda | +2 por temas y escala, +2 por búsqueda, +2 por ajustes y +2 por integración visual | 31 % | [21 pruebas y capturas de ventana en VM](https://github.com/kwbw/OxideOS/actions/runs/50308794766) · [Prueba de estructura de medios](https://github.com/kwbw/OxideOS/actions/runs/50308296584) |
 
 ## Hitos con su valor en puntos
 
@@ -18,22 +19,22 @@ El porcentaje es una estimación del alcance entregado. Cada punto vale un punto
 - [x] 2 · Workspace compartido y versiones de dependencias fijadas.
 - [x] 2 · Componentes Fluent de Oxide UI usados en dos aplicaciones.
 - [x] 2 · Pruebas automatizadas y paquete de ambas aplicaciones generado en VM.
-- [ ] 2 · Tema oscuro y escalado de interfaz comprobados en ambas aplicaciones.
+- [x] 2 · Tema oscuro y escalado de interfaz comprobados en ambas aplicaciones.
 - [ ] 2 · Licencia del proyecto, atribuciones y guía de contribución publicadas.
 
 ### Aplicaciones · 25
 
 - [x] 2 · Photos abre imágenes, permite recorrerlas, ampliar y girar la vista.
 - [x] 2 · Files navega, filtra y ofrece vistas de iconos y lista.
-- [ ] 2 · Verificar visualmente ambas aplicaciones y abrir desde Files una foto en Photos en una VM interactiva.
+- [x] 2 · Verificar visualmente ambas aplicaciones y abrir desde Files una foto en Photos en una VM interactiva.
 - [x] 2 · Pestañas y miniaturas en Files.
 - [x] 3 · Crear, copiar, mover, renombrar y enviar a la papelera con pruebas de conflictos y cancelación.
 - [x] 2 · Photos exporta copias editadas preservando el original.
 - [ ] 3 · Writer abre, edita y guarda un conjunto de documentos DOCX de referencia.
 - [ ] 3 · Navegador con pestañas, favoritos y descargas operativos.
 - [x] 2 · Monitor de procesos con mediciones de CPU y memoria.
-- [ ] 2 · Búsqueda de archivos integrada con Files.
-- [ ] 2 · Panel de configuración compartido con preferencias persistentes.
+- [x] 2 · Búsqueda de archivos integrada con Files.
+- [x] 2 · Panel de configuración compartido con preferencias persistentes.
 
 ### Escritorio e integración · 20
 

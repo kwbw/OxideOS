@@ -4,21 +4,21 @@
 
 Aplicaciones en Rust para Windows. Inicio, Files, Photos y Monitor comparten una interfaz clara inspirada en Fluent. El paquete se ejecuta sin instalar. El [generador de medios](tools/MEDIA.md) está en fase experimental.
 
-## Progreso hacia OxideOS 1.0 · 23 %
+## Progreso hacia OxideOS 1.0 · 31 %
 
-**████░░░░░░░░░░░░░░░░** 23 de 100 puntos
+**██████░░░░░░░░░░░░░░** 31 de 100 puntos
 
 La meta es una edición personalizada de Windows que se pueda construir, instalar y recuperar. Hoy hay cuatro aplicaciones compiladas y probadas en una VM de Windows. Faltan el escritorio integrado, el instalador y la validación del sistema completo.
 
 | Área | Puntos logrados | Máximo |
 | --- | ---: | ---: |
-| Base de Rust, Oxide UI y compilación | 6 | 10 |
-| Aplicaciones | 13 | 25 |
+| Base de Rust, Oxide UI y compilación | 8 | 10 |
+| Aplicaciones | 19 | 25 |
 | Escritorio e integración | 4 | 20 |
 | Optimización y recuperación | 0 | 15 |
 | Construcción, instalación y actualizaciones | 0 | 15 |
 | Validación del sistema y lanzamiento | 0 | 15 |
-| **Total** | **23** | **100** |
+| **Total** | **31** | **100** |
 
 [Consultar los hitos, el historial y el criterio de puntuación](PROGRESO.md)
 
@@ -34,6 +34,10 @@ El ZIP incluye [la guía para la VM local](PRUEBA-VM.md), dos imágenes de calib
 
 Abre **oxide-start.exe**. Busca por nombre, pulsa Enter para abrir el primer resultado o elige una tarjeta. Esc limpia la búsqueda. Inicio es un lanzador de la suite y no reemplaza el menú del sistema.
 
+En **Ajustes** puedes guardar el tema claro u oscuro y la escala de la interfaz. Se guardan en `%LOCALAPPDATA%\OxideOS\appearance-v1.txt`. Reinicia las demás aplicaciones de Oxide para aplicar los cambios. No se modifica el tema de Windows.
+
+[Pruebas visuales en la VM](https://github.com/kwbw/OxideOS/actions/runs/50308794766) · [Instalación por usuario y recuperación](tools/PACKAGES.md)
+
 **Oxide Monitor** muestra CPU y memoria física con hasta 60 muestras, y procesos filtrables por nombre o PID. La CPU de cada proceso se calcula respecto al tiempo total del sistema entre muestras. RAM por proceso indica su conjunto de trabajo y puede incluir páginas compartidas. Un guion indica que falta una muestra o permiso. Pausar congela la vista.
 
 ## Oxide Files · 0.3.0
@@ -43,7 +47,7 @@ Explorador con confirmación de cambios. Abre una carpeta mediante el selector, 
 - Ctrl + T abre la carpeta actual en otra pestaña. Ctrl + Tab cambia de pestaña y Ctrl + W cierra la activa si hay otra abierta. Cada pestaña conserva su historial, filtro y modo de vista.
 - Las miniaturas se cargan en segundo plano para las filas visibles. La caché guarda hasta 96 resultados por pestaña. Pulsa F5 para renovar la vista después de cambiar una foto.
 - Cambia entre iconos y lista. Ordena por nombre en ambos sentidos con las carpetas primero.
-- Filtra por parte del nombre dentro de la carpeta actual. No busca en subcarpetas.
+- Filtra por parte del nombre dentro de la carpeta actual. Pulsa **Subcarpetas** para buscar también en el árbol y elegir un resultado. Puedes cancelar. Se omiten enlaces, puntos de reanálisis y la papelera de Oxide. El límite es de 2.000 resultados y 50.000 carpetas.
 - Selecciona un elemento para copiar su ruta. El doble clic entra en una carpeta o abre una imagen en Oxide Photos. Otros formatos no se ejecutan.
 - Si una carpeta no se puede leer, se mantiene la vista anterior. El contador indica los elementos omitidos al consultar sus datos.
 
