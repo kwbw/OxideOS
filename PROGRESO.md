@@ -22,6 +22,7 @@ El porcentaje es una estimación del alcance entregado. Cada punto vale un punto
 | Crystal UI | +2 por paleta e iconos en ventanas y ejecutables | 57 % | [Seis iconos distintos extraídos y capturas en dos temas](https://github.com/kwbw/OxideOS/actions/runs/50381937462) |
 | Crystal Dock | +2 por forma flotante y transparencia opcional | 59 % | [Comprobaciones de la región y opacidad con Win32](https://github.com/kwbw/OxideOS/actions/runs/50382225038) |
 | Escritorio Crystal | +1 por accesos directos opcionales y reversibles | 60 % | [Creación en el escritorio de la VM, retirada y conflictos en otra VM](https://github.com/kwbw/OxideOS/actions/runs/50383064578) |
+| Galería Crystal y nueva pestaña | +0 por correcciones y evidencias visuales | 60 % | [31 pruebas, ventanas y escritorio en VM](https://github.com/kwbw/OxideOS/actions/runs/50383787179) · [Galería](README.md#capturas-de-la-vm) |
 
 ## Cambio de alcance
 

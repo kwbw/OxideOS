@@ -24,13 +24,21 @@ La meta es una edición personalizada de Windows que se pueda construir, instala
 
 ## Capturas de la VM
 
-| Inicio con las seis aplicaciones | Files con miniaturas |
-| --- | --- |
-| ![Inicio](docs/previews/light-start.png) | ![Files](docs/previews/light-files.png) |
-| **Photos en oscuro** | **Writer en oscuro** |
-| ![Photos](docs/previews/dark-photos.png) | ![Writer](docs/previews/dark-writer.png) |
+![Escritorio de la VM con el fondo Crystal, los accesos directos y el Dock](docs/previews/desktop.jpg)
 
-[Ventanas capturadas durante las pruebas con archivos de muestra](https://github.com/kwbw/OxideOS/actions/runs/50311581545)
+La barra nativa sigue visible. La VM de GitHub usa Windows Server 2025 a 1024 × 768. La resolución y la distribución de accesos dependen de la sesión. Las ventanas de prueba usan imágenes y documentos sintéticos. La carga de CPU de Monitor corresponde a varias aplicaciones iniciadas simultáneamente durante las capturas.
+
+| Dock claro | Dock oscuro |
+| --- | --- |
+| ![Crystal](docs/previews/light-bar.png) | ![Carbon](docs/previews/dark-bar.png) |
+| **Lanzador de pruebas** | **Files** |
+| ![Inicio](docs/previews/light-start.png) | ![Files](docs/previews/light-files.png) |
+| **Photos** | **Writer** |
+| ![Photos](docs/previews/dark-photos.png) | ![Writer](docs/previews/dark-writer.png) |
+| **Browser** | **Monitor** |
+| ![Browser](docs/previews/browser.jpg) | ![Monitor](docs/previews/dark-monitor.png) |
+
+[Pruebas y capturas de las ventanas en la VM](https://github.com/kwbw/OxideOS/actions/runs/50383787179)
 
 ## Descarga para Windows x64
 
