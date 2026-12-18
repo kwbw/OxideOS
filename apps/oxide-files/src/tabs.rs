@@ -49,7 +49,7 @@ impl Browser {
             self.active = (self.active + 1) % self.tabs.len()
         }
         egui::TopBottomPanel::top("tabs")
-            .frame(egui::Frame::new().fill(CANVAS).inner_margin(6))
+            .frame(egui::Frame::new().fill(palette(ctx).base).inner_margin(6))
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     add |= action(ui, "+", "Nueva pestaña · Ctrl + T", true).clicked();

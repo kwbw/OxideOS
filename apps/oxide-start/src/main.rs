@@ -83,18 +83,27 @@ struct Start {
     query: String,
     error: String,
     first: bool,
+    settings: Option<Preferences>,
 }
 impl Start {
     fn draw(&mut self, ctx: &Context) -> Option<usize> {
         let mut launch = None;
         egui::CentralPanel::default()
-            .frame(egui::Frame::new().fill(CANVAS).inner_margin(22))
+            .frame(egui::Frame::new().fill(palette(ctx).base).inner_margin(22))
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new("Oxide").strong().size(26.).color(BLUE));
+                    ui.label(
+                        RichText::new("Oxide")
+                            .strong()
+                            .size(26.)
+                            .color(palette(ctx).accent),
+                    );
                     ui.heading("Inicio");
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                        ui.label(RichText::new("Edición portátil").color(MUTED));
+                        if ui.button("Ajustes").clicked() {
+                            self.settings = Some(Preferences::load())
+                        }
+                        ui.label(RichText::new("Edición portátil").color(palette(ctx).muted));
                     });
                 });
                 ui.add_space(8.);
@@ -122,11 +131,12 @@ impl Start {
                     ui.label("Sin coincidencias. Pulsa Esc para volver.");
                 }
                 if !self.error.is_empty() {
-                    ui.colored_label(Color32::DARK_RED, &self.error);
+                    ui.colored_label(palette(ctx).danger, &self.error);
                 }
                 egui::ScrollArea::vertical().show(ui, |ui| {
-                    for row in ids.chunks(3) {
-                        ui.columns(3, |cols| {
+                    let cols = if ui.available_width() < 575. { 2 } else { 3 };
+                    for row in ids.chunks(cols) {
+                        ui.columns(cols, |cols| {
                             for (ui, &i) in cols.iter_mut().zip(row) {
                                 let t = &TILES[i];
                                 let (rect, r) = ui.allocate_exact_size(
@@ -138,9 +148,9 @@ impl Start {
                                     rect,
                                     14,
                                     if r.hovered() || r.has_focus() {
-                                        Color32::from_rgb(244, 250, 255)
+                                        palette(ctx).active
                                     } else {
-                                        Color32::WHITE
+                                        palette(ctx).card
                                     },
                                 );
                                 let c = rect.center_top() + vec2(0., 42.);
@@ -169,9 +179,10 @@ impl Start {
                                     }
                                     _ => photo_mark(ui, c, 40.),
                                 }
-                                for (text, y, size, col) in
-                                    [(t.title, 83., 16., INK), (t.description, 106., 12., MUTED)]
-                                {
+                                for (text, y, size, col) in [
+                                    (t.title, 83., 16., palette(ctx).text),
+                                    (t.description, 106., 12., palette(ctx).muted),
+                                ] {
                                     p.text(
                                         rect.center_top() + vec2(0., y),
                                         egui::Align2::CENTER_CENTER,
@@ -190,6 +201,50 @@ impl Start {
                     }
                 });
             });
+        if let Some(mut pref) = self.settings {
+            launch = None;
+            let mut apply = false;
+            let mut cancel = false;
+            let dialog = egui::Modal::new("preferences".into()).show(ctx, |ui| {
+                ui.set_width(358.);
+                ui.heading("Apariencia de OxideOS");
+                ui.label("Tema");
+                ui.horizontal(|ui| {
+                    ui.selectable_value(&mut pref.dark, false, "Claro");
+                    ui.selectable_value(&mut pref.dark, true, "Oscuro");
+                });
+                ui.label("Escala de las aplicaciones");
+                ui.horizontal(|ui| {
+                    for n in [90, 100, 110, 125] {
+                        ui.selectable_value(&mut pref.zoom, n, format!("{n} %"));
+                    }
+                });
+                ui.label("El cambio se aplica a Inicio y a las aplicaciones que abras después.");
+                ui.horizontal(|ui| {
+                    apply = primary(ui, "Guardar").clicked();
+                    cancel = ui.button("Cancelar").clicked();
+                    if ui.button("Restablecer").clicked() {
+                        pref = Preferences::default();
+                    }
+                });
+            });
+            self.settings = Some(pref);
+            if cancel || dialog.should_close() {
+                self.settings = None
+            } else if apply {
+                match pref.save() {
+                    Ok(()) => {
+                        pref.apply(ctx);
+                        self.settings = None;
+                        self.error.clear();
+                    }
+                    Err(e) => {
+                        self.error = e.to_string();
+                        self.settings = None;
+                    }
+                }
+            }
+        }
         launch
     }
 }
@@ -232,6 +287,7 @@ fn main() -> eframe::Result {
                 query: String::new(),
                 error: String::new(),
                 first: true,
+                settings: None,
             }))
         }),
     )
@@ -250,6 +306,7 @@ mod tests {
             query: String::new(),
             error: String::new(),
             first: true,
+            settings: None,
         };
         let out = ctx.run(Default::default(), |ctx| {
             assert!(start.draw(ctx).is_none());

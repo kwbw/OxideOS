@@ -1,5 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-use egui::{Color32, Context, RichText, vec2};
+use egui::{Context, RichText, vec2};
 use oxide_ui::*;
 use std::{
     collections::{HashMap, VecDeque},
@@ -164,7 +164,7 @@ impl Monitor {
     }
     fn draw(&mut self, ctx: &Context) {
         egui::TopBottomPanel::top("header")
-            .frame(bar())
+            .frame(bar(ctx))
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.heading("Oxide Monitor");
@@ -175,14 +175,14 @@ impl Monitor {
                     {
                         self.paused = !self.paused
                     }
-                    ui.label(RichText::new("Actualización cada segundo").color(MUTED));
+                    ui.label(RichText::new("Actualización cada segundo").color(palette(ctx).muted));
                 });
             });
         egui::CentralPanel::default()
-            .frame(egui::Frame::new().fill(CANVAS).inner_margin(18))
+            .frame(egui::Frame::new().fill(palette(ctx).base).inner_margin(18))
             .show(ctx, |ui| {
                 if !self.error.is_empty() {
-                    ui.colored_label(Color32::DARK_RED, &self.error);
+                    ui.colored_label(palette(ctx).danger, &self.error);
                 }
                 let Some(r) = &self.data else {
                     ui.spinner();
@@ -191,12 +191,12 @@ impl Monitor {
                 ui.columns(2, |columns| {
                     for (i, ui) in columns.iter_mut().enumerate() {
                         let color = if i == 0 {
-                            BLUE
+                            palette(ctx).accent
                         } else {
-                            Color32::from_rgb(0, 130, 115)
+                            palette(ctx).positive
                         };
                         egui::Frame::new()
-                            .fill(Color32::WHITE)
+                            .fill(palette(ctx).card)
                             .inner_margin(14)
                             .corner_radius(12)
                             .show(ui, |ui| {
@@ -221,7 +221,8 @@ impl Monitor {
                                 );
                                 for j in 0..=4 {
                                     let y = rect.top() + rect.height() * j as f32 / 4.;
-                                    ui.painter().hline(rect.x_range(), y, (1., CANVAS));
+                                    ui.painter()
+                                        .hline(rect.x_range(), y, (1., palette(ctx).base));
                                 }
                                 let points: Vec<_> = self
                                     .history
@@ -272,7 +273,7 @@ impl Monitor {
                     rows.len()
                 ));
                 egui::Frame::new()
-                    .fill(Color32::WHITE)
+                    .fill(palette(ctx).card)
                     .inner_margin(12)
                     .corner_radius(12)
                     .show(ui, |ui| {

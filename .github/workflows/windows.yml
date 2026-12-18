@@ -62,6 +62,9 @@ jobs:
           Copy-Item target/release/oxide-*.exe probe
           Copy-Item portable/Muestras probe -Recurse
           $env:OXIDE_VM_CHECK='1'
+          foreach ($style in 'light 100','dark 125') {
+          $env:OXIDE_VM_STYLE=$style
+          $tag=$style.Split(' ')[0]
           foreach ($app in 'start','monitor') {
             $p = Start-Process -FilePath (Resolve-Path "probe/oxide-$app.exe").Path -WindowStyle Normal -PassThru -RedirectStandardError "$app.err"
             if (!$p.WaitForExit(45000) -or $p.ExitCode -ne 0) {
@@ -74,12 +77,20 @@ jobs:
             $png = Get-Item "probe/$app-small.png"
             $b64 = [Convert]::ToBase64String([IO.File]::ReadAllBytes($png.FullName))
             for ($i=0; $i -lt $b64.Length; $i+=3000) {
-              Write-Output "PREVIEW-$app $($b64.Substring($i,[Math]::Min(3000,$b64.Length-$i)))"
+              Write-Output "PREVIEW-$tag-$app $($b64.Substring($i,[Math]::Min(3000,$b64.Length-$i)))"
             }
+          }
+          New-Item -ItemType Directory -Path "captures/$tag" -Force | Out-Null
+          Copy-Item -Path probe/*.png -Destination "captures/$tag"
+          foreach ($app in 'start','files','photos','monitor') {
+            foreach ($suffix in '','-small') {
+              Remove-Item -LiteralPath "probe/$app$suffix.png"
+            }
+          }
           }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: Oxide-VM-Capturas
-          path: probe/*.png
+          path: captures/
           if-no-files-found: warn

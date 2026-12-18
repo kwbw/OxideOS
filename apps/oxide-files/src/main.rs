@@ -1,8 +1,9 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod ops;
+mod search;
 mod tabs;
 mod thumbs;
-use egui::{Color32, Context, Key, RichText, vec2};
+use egui::{Context, Key, RichText, vec2};
 use oxide_ui::*;
 use std::{
     env, fs, io,
@@ -120,6 +121,8 @@ struct Files {
     reset_scroll: bool,
     id: u64,
     previews: thumbs::Cache,
+    recursive: Option<search::Search>,
+    locate: Option<PathBuf>,
     draft: Option<ops::Request>,
 }
 impl Files {
@@ -160,11 +163,23 @@ impl Files {
                     self.search.clear()
                 }
                 self.selected = None;
+                if let Some(path) = self.locate.take() {
+                    self.selected = self.items.iter().position(|e| e.path == path);
+                    self.search = path
+                        .file_name()
+                        .unwrap_or_default()
+                        .to_string_lossy()
+                        .into_owned();
+                    if self.selected.is_none() {
+                        self.error = "El resultado ya no está disponible".into();
+                    }
+                }
                 self.reset_scroll = true;
             }
             Err(e) => self.error = format!("No se pudo abrir {} · {e}", job.path.display()),
         }
         self.pending = None;
+        self.locate = None;
     }
     fn visible(&self) -> Vec<usize> {
         let q = self.search.trim().to_lowercase();
@@ -210,7 +225,7 @@ impl Files {
         let mut open = None;
         let mut refresh = ctx.input(|i| i.key_pressed(Key::F5));
         egui::TopBottomPanel::top("nav")
-            .frame(bar())
+            .frame(bar(ctx))
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     let (r, _) = ui.allocate_exact_size(vec2(30., 32.), egui::Sense::hover());
@@ -244,7 +259,7 @@ impl Files {
                 });
                 ui.horizontal(|ui| {
                     let field = ui.add_sized(
-                        [ui.available_width() - 224., 32.],
+                        [ui.available_width() - 347., 32.],
                         egui::TextEdit::singleline(&mut self.address).hint_text("Ruta de carpeta"),
                     );
                     if ctx.input(|i| i.modifiers.ctrl && i.key_pressed(Key::L)) {
@@ -268,6 +283,19 @@ impl Files {
                         self.selected = None;
                         self.reset_scroll = true;
                     }
+                    if ui
+                        .add_enabled(
+                            !busy
+                                && !self.search.trim().is_empty()
+                                && !self.hist.here.as_os_str().is_empty(),
+                            egui::Button::new("Subcarpetas"),
+                        )
+                        .on_hover_text("Incluir subcarpetas")
+                        .clicked()
+                    {
+                        self.recursive =
+                            Some(search::Search::new(ctx, &self.hist.here, &self.search));
+                    }
                 });
             });
         if refresh && !self.hist.here.as_os_str().is_empty() {
@@ -275,7 +303,7 @@ impl Files {
         }
         let visible = self.visible();
         egui::TopBottomPanel::bottom("status")
-            .frame(bar())
+            .frame(bar(ctx))
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     if busy {
@@ -312,10 +340,14 @@ impl Files {
         egui::SidePanel::left("rail")
             .resizable(false)
             .exact_width(165.)
-            .frame(egui::Frame::new().fill(CANVAS).inner_margin(12))
+            .frame(egui::Frame::new().fill(palette(ctx).base).inner_margin(12))
             .show(ctx, |ui| {
                 ui.add_space(8.);
-                ui.label(RichText::new("Acceso rápido").strong().color(MUTED));
+                ui.label(
+                    RichText::new("Acceso rápido")
+                        .strong()
+                        .color(palette(ctx).muted),
+                );
                 ui.add_space(6.);
                 for (label, sub) in [
                     ("Inicio", ""),
@@ -339,7 +371,7 @@ impl Files {
                 }
             });
         egui::CentralPanel::default()
-            .frame(egui::Frame::new().fill(Color32::WHITE).inner_margin(16))
+            .frame(egui::Frame::new().fill(palette(ctx).card).inner_margin(16))
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     if ui
@@ -374,7 +406,7 @@ impl Files {
                             self.error.clear();
                             self.address = self.hist.here.display().to_string()
                         }
-                        ui.colored_label(Color32::from_rgb(154, 55, 39), &self.error);
+                        ui.colored_label(palette(ctx).danger, &self.error);
                     });
                 }
                 ui.separator();
@@ -416,9 +448,9 @@ impl Files {
                                         r,
                                         9,
                                         if self.selected == Some(i) {
-                                            Color32::from_rgb(209, 232, 255)
+                                            palette(ctx).active
                                         } else {
-                                            SURFACE
+                                            palette(ctx).panel
                                         },
                                     );
                                 }
@@ -440,11 +472,14 @@ impl Files {
                                             vec2(size * 0.76, size * 0.94),
                                         ),
                                         5,
-                                        CANVAS,
+                                        palette(ctx).base,
                                     );
                                     for k in -1..=1 {
                                         let a = c + vec2(-size * 0.2, k as f32 * size * 0.16);
-                                        p.line_segment([a, a + vec2(size * 0.4, 0.)], (1.5, BLUE));
+                                        p.line_segment(
+                                            [a, a + vec2(size * 0.4, 0.)],
+                                            (1.5, palette(ctx).accent),
+                                        );
                                     }
                                 }
                                 let label = if self.details {
@@ -454,7 +489,7 @@ impl Files {
                                             egui::Align2::RIGHT_CENTER,
                                             format!("{} B", e.bytes),
                                             egui::FontId::proportional(12.),
-                                            MUTED,
+                                            palette(ctx).muted,
                                         );
                                     }
                                     egui::Rect::from_min_max(
@@ -489,6 +524,17 @@ impl Files {
                     }
                 });
             });
+        if let Some(search) = &mut self.recursive {
+            if let Some(target) = search.show(ctx) {
+                if let Some(parent) = target.parent() {
+                    visit = Some((parent.to_owned(), Visit::New));
+                    self.locate = Some(target);
+                }
+            }
+            if search.closed {
+                self.recursive = None;
+            }
+        }
         if !busy {
             if let Some((p, v)) = visit {
                 self.go(ctx, p, v)

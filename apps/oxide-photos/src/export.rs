@@ -86,7 +86,7 @@ impl Export {
         }
         if !self.message.is_empty() {
             egui::TopBottomPanel::bottom("export-result")
-                .frame(bar())
+                .frame(bar(ctx))
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
                         if ui.button("Cerrar").clicked() {

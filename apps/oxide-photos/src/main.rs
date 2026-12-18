@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod export;
-use egui::{Color32, Context, Key, RichText, TextureHandle, Vec2, vec2};
+use egui::{Context, Key, RichText, TextureHandle, Vec2, vec2};
 use oxide_ui::*;
 use std::{
     fs,
@@ -191,7 +191,7 @@ impl Photos {
             self.step(ctx, -1)
         }
         egui::TopBottomPanel::top("header")
-            .frame(bar())
+            .frame(bar(ctx))
             .show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     let (r, _) = ui.allocate_exact_size(Vec2::splat(28.), egui::Sense::hover());
@@ -221,7 +221,7 @@ impl Photos {
                                 RichText::new(
                                     self.path.file_name().unwrap_or_default().to_string_lossy(),
                                 )
-                                .color(MUTED),
+                                .color(palette(ctx).muted),
                             )
                             .truncate(),
                         );
@@ -236,7 +236,7 @@ impl Photos {
             let size = pic.size_vec2();
             let mut step = 0;
             egui::TopBottomPanel::bottom("tools")
-                .frame(bar())
+                .frame(bar(ctx))
                 .show(ctx, |ui| {
                     ui.horizontal(|ui| {
                         if action(ui, "←", "Anterior", self.files.len() > 1).clicked() {
@@ -282,7 +282,8 @@ impl Photos {
                         }
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.label(
-                                RichText::new(format!("{} × {} px", size.x, size.y)).color(MUTED),
+                                RichText::new(format!("{} × {} px", size.x, size.y))
+                                    .color(palette(ctx).muted),
                             );
                         });
                     });
@@ -297,7 +298,7 @@ impl Photos {
             }
         }
         egui::CentralPanel::default()
-            .frame(egui::Frame::new().fill(CANVAS).inner_margin(18))
+            .frame(egui::Frame::new().fill(palette(ctx).base).inner_margin(18))
             .show(ctx, |ui| {
                 let view = ui.max_rect();
                 if let Some(pic) = &self.pic {
@@ -338,7 +339,7 @@ impl Photos {
                     image.paint_at(ui, dest);
                 } else {
                     let card = egui::Rect::from_center_size(view.center(), vec2(440., 254.));
-                    ui.painter().rect_filled(card, 20, Color32::WHITE);
+                    ui.painter().rect_filled(card, 20, palette(ctx).card);
                     ui.scope_builder(egui::UiBuilder::new().max_rect(card.shrink(20.)), |ui| {
                         ui.vertical_centered(|ui| {
                             ui.add_space(8.);
@@ -366,7 +367,7 @@ impl Photos {
                                     } else {
                                         &self.error
                                     })
-                                    .color(MUTED),
+                                    .color(palette(ctx).muted),
                                 )
                                 .truncate(),
                             )

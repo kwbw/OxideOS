@@ -1,3 +1,5 @@
+mod appearance;
+pub use appearance::{Preferences, palette};
 use egui::{
     Button, Color32, Context, Frame, Margin, Pos2, Response, RichText, Stroke, Ui, Vec2, vec2,
 };
@@ -7,10 +9,18 @@ pub const MUTED: Color32 = Color32::from_rgb(78, 98, 122);
 pub const SURFACE: Color32 = Color32::from_rgb(246, 250, 255);
 pub const CANVAS: Color32 = Color32::from_rgb(230, 240, 253);
 pub fn fluent(ctx: &Context) {
+    Preferences::load().apply(ctx);
+}
+fn style(ctx: &Context, dark: bool) {
+    let p = appearance::colors(dark);
     let mut s = (*ctx.style()).clone();
-    s.visuals = egui::Visuals::light();
-    s.visuals.override_text_color = Some(INK);
-    s.visuals.panel_fill = SURFACE;
+    s.visuals = if dark {
+        egui::Visuals::dark()
+    } else {
+        egui::Visuals::light()
+    };
+    s.visuals.override_text_color = Some(p.text);
+    s.visuals.panel_fill = p.panel;
     s.visuals.selection.bg_fill = BLUE;
     s.spacing.item_spacing = vec2(8., 8.);
     s.spacing.button_padding = vec2(12., 7.);
@@ -23,12 +33,12 @@ pub fn fluent(ctx: &Context) {
         w.bg_stroke = Stroke::NONE;
     }
     s.visuals.widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
-    s.visuals.widgets.hovered.weak_bg_fill = Color32::from_rgb(216, 234, 255);
+    s.visuals.widgets.hovered.weak_bg_fill = p.active;
     ctx.set_style(s);
 }
-pub fn bar() -> Frame {
+pub fn bar(ctx: &Context) -> Frame {
     Frame::new()
-        .fill(SURFACE)
+        .fill(palette(ctx).panel)
         .inner_margin(Margin::symmetric(16, 10))
 }
 pub fn primary(ui: &mut Ui, label: &str) -> Response {
@@ -40,11 +50,33 @@ pub fn primary(ui: &mut Ui, label: &str) -> Response {
     )
 }
 pub fn action(ui: &mut Ui, label: &str, hint: &str, enabled: bool) -> Response {
-    ui.add_enabled(
-        enabled,
-        Button::new(RichText::new(label).size(17.)).min_size(vec2(36., 34.)),
-    )
-    .on_hover_text(hint)
+    let r = ui.add_enabled(enabled, Button::new("").min_size(vec2(36., 34.)));
+    let c = r.rect.center();
+    let p = ui.painter();
+    let color = if enabled {
+        palette(ui.ctx()).text
+    } else {
+        palette(ui.ctx()).muted.gamma_multiply(0.5)
+    };
+    let stroke = Stroke::new(1.8, color);
+    match label {
+        "←" | "→" | "↑" => {
+            let d = match label {
+                "←" => vec2(-7., 0.),
+                "→" => vec2(7., 0.),
+                _ => vec2(0., -7.),
+            };
+            p.arrow(c - d, d * 2., stroke);
+        }
+        _ => {
+            p.line_segment([c - vec2(6., 0.), c + vec2(6., 0.)], stroke);
+            if label == "+" {
+                p.line_segment([c - vec2(0., 6.), c + vec2(0., 6.)], stroke);
+            }
+        }
+    }
+    r.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, hint));
+    r.on_hover_text(hint)
 }
 pub fn photo_mark(ui: &Ui, c: Pos2, size: f32) {
     let p = ui.painter();
@@ -111,7 +143,7 @@ pub fn vm_frame(ctx: &Context, name: &str, ready: bool) -> bool {
             .unwrap()
             .to_path_buf();
         im.save(root.join(format!("{name}.png"))).unwrap();
-        image::imageops::thumbnail(&im, 520, 320)
+        image::imageops::thumbnail(&im, 520, (520 * im.height() / im.width()).max(1))
             .save(root.join(format!("{name}-small.png")))
             .unwrap();
         ctx.send_viewport_cmd(egui::ViewportCommand::Close);
