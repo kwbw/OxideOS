@@ -2,23 +2,23 @@
 
 [![Windows](https://github.com/kwbw/OxideOS/actions/workflows/windows.yml/badge.svg)](https://github.com/kwbw/OxideOS/actions/workflows/windows.yml)
 
-Aplicaciones en Rust para Windows. Inicio, Files, Photos, Writer, Browser y Monitor comparten una interfaz clara inspirada en Fluent. El paquete se ejecuta sin instalar. El [generador de medios](tools/MEDIA.md) está en fase experimental.
+Aplicaciones en Rust para Windows 11 con los temas Crystal y Carbon. Conserva Explorer y el menú Inicio de Windows. Incluye Files, Photos, Writer, Browser, Monitor y un lanzador de pruebas con Dock opcional. El paquete se ejecuta sin instalar. El [generador de medios](tools/MEDIA.md) está en fase experimental.
 
-## Progreso hacia OxideOS 1.0 · 62 %
+## Progreso hacia OxideOS 1.0 · 59 %
 
-**████████████░░░░░░░░** 62 de 100 puntos
+**███████████░░░░░░░░░** 59 de 100 puntos
 
-La meta es una edición personalizada de Windows que se pueda construir, instalar y recuperar. Hoy hay seis aplicaciones compiladas y probadas en una VM de Windows. Faltan el escritorio integrado, el instalador y la validación del sistema completo.
+La meta es una edición personalizada de Windows que se pueda construir, instalar y recuperar. Hoy hay seis aplicaciones compiladas y probadas en una VM de Windows. El nuevo alcance reserva puntos para completar la integración nativa y para Oxide Live. Faltan la instalación y la validación integral en Windows 11.
 
 | Área | Puntos logrados | Máximo |
 | --- | ---: | ---: |
 | Base de Rust, Oxide UI y compilación | 8 | 10 |
-| Aplicaciones | 25 | 25 |
+| Aplicaciones | 22 | 25 |
 | Escritorio e integración | 15 | 20 |
 | Optimización y recuperación | 11 | 15 |
 | Construcción, instalación y actualizaciones | 3 | 15 |
 | Validación del sistema y lanzamiento | 0 | 15 |
-| **Total** | **62** | **100** |
+| **Total** | **59** | **100** |
 
 [Consultar los hitos, el historial y el criterio de puntuación](PROGRESO.md)
 
@@ -58,7 +58,7 @@ En **Ajustes** puedes guardar el tema claro u oscuro y la escala de la interfaz.
 
 Desde **Inicio → Ajustes**, selecciona Normal (1 segundo) o Ahorro (4 segundos) y vuelve a abrir Monitor y la barra. En [la VM de Windows](https://github.com/kwbw/OxideOS/actions/runs/50312824808) Monitor completó 8 consultas en modo Normal y 2 en Ahorro durante los primeros 7,5 segundos. Esto mide la frecuencia de consulta. El ahorro de batería y CPU del sistema sigue sin cuantificarse.
 
-La **Barra de tareas** de Inicio abre una barra auxiliar sobre Windows. Incluye accesos a la suite, selector de ventanas, icono de bandeja y avisos locales. La visibilidad de las notificaciones nativas depende de Windows. Para cerrarla, pulsa Salir. No reemplaza Explorer. También puedes iniciarla con `oxide-start.exe --bar`.
+Pulsa **Crystal Dock** o ejecuta `oxide-start.exe --dock`. Es una ventana flotante con transparencia y bordes redondeados sobre la barra nativa. El hexágono solicita Inicio de Windows y la lupa abre la búsqueda. Usa Mayús + clic para abrir otra instancia. La flecha muestra ventanas y el reloj abre avisos y opciones. Marca **Opaco** para aumentar el contraste. Pulsa **Salir** para cerrarlo. No se configura el inicio automático. La transparencia afecta a toda la ventana. El desenfoque de fondo del concepto sigue pendiente.
 
 Para agregar Photos a **Abrir con** dentro de la VM, ejecuta desde el repositorio `.\tools\Oxide-OpenWith.ps1 -Action Register -Package C:\OxideBundle` indicando el directorio del paquete verificado. Antes de moverlo, usa `-Action Remove` con la misma ruta. No se establece como aplicación predeterminada. [Inventario y protocolo de medición](tools/BASELINE.md).
 
@@ -70,7 +70,7 @@ Explorador con confirmación de cambios. Abre una carpeta mediante el selector, 
 - Las miniaturas se cargan en segundo plano para las filas visibles. La caché guarda hasta 96 resultados por pestaña. Pulsa F5 para renovar la vista después de cambiar una foto.
 - Cambia entre iconos y lista. Ordena por nombre en ambos sentidos con las carpetas primero.
 - Filtra por parte del nombre dentro de la carpeta actual. Pulsa **Subcarpetas** para buscar también en el árbol y elegir un resultado. Puedes cancelar. Se omiten enlaces, puntos de reanálisis y la papelera de Oxide. El límite es de 2.000 resultados y 50.000 carpetas.
-- Selecciona un elemento para copiar su ruta. El doble clic entra en una carpeta o abre una imagen en Oxide Photos. Otros formatos no se ejecutan.
+- Selecciona un elemento para copiar su ruta. El doble clic abre carpetas, imágenes en Photos o archivos DOCX en Writer.
 - Si una carpeta no se puede leer, se mantiene la vista anterior. El contador indica los elementos omitidos al consultar sus datos.
 
 ### Operaciones y recuperación
@@ -89,11 +89,11 @@ Explorador con confirmación de cambios. Abre una carpeta mediante el selector, 
 | Ampliar o reducir | Rueda sobre el punto de interés o botones + y − |
 | Desplazar una foto ampliada | Arrastrar la imagen |
 | Ajustar a la ventana | Doble clic, tecla 0 o botón Ajustar |
-| Girar la vista sin modificar el archivo | R o botón Girar |
+| Girar la vista sin modificar el archivo | R, Mayús + R o las dos flechas de giro |
 | Exportar la imagen girada | Ctrl + S o botón PNG, eligiendo un archivo nuevo |
 | Alternar pantalla completa | F11, Esc para salir |
 | Volver a leer la imagen y su carpeta | F5 |
-| Ver al 100 % | Pulsar el indicador de zoom |
+| Ver al 100 % | Tecla 1 o pulsar el indicador de zoom |
 
 La exportación guarda el fotograma completo en PNG de 8 bits por canal, sin el zoom de pantalla ni los metadatos del original. Conserva los píxeles decodificados en memoria mientras se muestra la fotografía. Espera el aviso de finalización antes de cerrar Photos.
 

@@ -18,6 +18,13 @@ El porcentaje es una estimación del alcance entregado. Cada punto vale un punto
 | Galería | +0 por documentación visual | 52 % | [Inicio, Files, Photos y Writer en VM](README.md#capturas-de-la-vm) |
 | Bandeja y recuperación | +3 por bandeja y avisos, +3 por reversión tras fallos de registro | 58 % | [Aviso aceptado por Windows, recuperación tras 1, 4 y 8 escrituras y segunda VM](https://github.com/kwbw/OxideOS/actions/runs/50312614531) |
 | Perfiles de actividad | +4 por intervalos configurables y medición de consultas | 62 % | [Monitor con 8 y 2 consultas en 7,5 segundos](https://github.com/kwbw/OxideOS/actions/runs/50312824808) · [Comprobación del manifiesto en medios sintéticos](https://github.com/kwbw/OxideOS/actions/runs/50313260072) |
+| Revisión Crystal | −4 al retirar Inicio propio y −3 al reservar puntos para Live | 55 % | [Última versión previa a Crystal](https://github.com/kwbw/OxideOS/actions/runs/50314405113) |
+| Crystal UI | +2 por paleta e iconos en ventanas y ejecutables | 57 % | [Seis iconos distintos extraídos y capturas en dos temas](https://github.com/kwbw/OxideOS/actions/runs/50381937462) |
+| Crystal Dock | +2 por forma flotante y transparencia opcional | 59 % | [Comprobaciones de la región y opacidad con Win32](https://github.com/kwbw/OxideOS/actions/runs/50382225038) |
+
+## Cambio de alcance
+
+La versión Crystal conserva Explorer, el menú Inicio y la barra de Windows. El lanzador de pruebas sigue disponible. Sus cuatro puntos anteriores y los cinco del escritorio alternativo pasan a identidad visual, Dock, accesos y validación en Windows 11. Files, Photos y Monitor ceden un punto cada uno a Oxide Live. Son cambios de criterio. El 62 % histórico y los cortes posteriores usan objetivos distintos.
 
 ## Hitos con su valor en puntos
 
@@ -31,25 +38,29 @@ El porcentaje es una estimación del alcance entregado. Cada punto vale un punto
 
 ### Aplicaciones · 25
 
-- [x] 2 · Photos abre imágenes, permite recorrerlas, ampliar y girar la vista.
-- [x] 2 · Files navega, filtra y ofrece vistas de iconos y lista.
+- [x] 1 · Photos abre imágenes, permite recorrerlas, ampliar y girar la vista.
+- [x] 1 · Files navega, filtra y ofrece vistas de iconos y lista.
 - [x] 2 · Verificar visualmente ambas aplicaciones y abrir desde Files una foto en Photos en una VM interactiva.
 - [x] 2 · Pestañas y miniaturas en Files.
 - [x] 3 · Crear, copiar, mover, renombrar y enviar a la papelera con pruebas de conflictos y cancelación.
 - [x] 2 · Photos exporta copias editadas preservando el original.
 - [x] 3 · Writer abre, edita y guarda un conjunto de documentos DOCX de referencia.
 - [x] 3 · Navegador con pestañas, favoritos y descargas operativos.
-- [x] 2 · Monitor de procesos con mediciones de CPU y memoria.
+- [x] 1 · Monitor de procesos con mediciones de CPU y memoria.
 - [x] 2 · Búsqueda de archivos integrada con Files.
 - [x] 2 · Panel de configuración compartido con preferencias persistentes.
+- [ ] 3 · Oxide Live reproduce fondos animados y suspende el renderizado cuando quedan ocultos.
 
 ### Escritorio e integración · 20
 
 - [x] 5 · Barra de tareas y gestión de ventanas.
-- [x] 4 · Inicio y lanzador de aplicaciones.
+- [x] 2 · Paleta Crystal y Carbon compartida con seis iconos nativos verificados.
+- [x] 2 · Dock flotante con contorno y transparencia comprobados mediante Win32.
+- [ ] 1 · Accesos directos de escritorio con creación y retirada verificadas.
 - [x] 3 · Bandeja y notificaciones.
 - [x] 3 · Asociaciones de archivos opcionales y reversibles.
-- [ ] 5 · Inicio de sesión con escritorio personalizado y retorno comprobado a Explorer.
+- [ ] 2 · Inicio y búsqueda nativos, activación y salida del Dock verificados en Windows 11.
+- [ ] 2 · Convivencia con Explorer tras iniciar sesión, cambiar escala y usar varios monitores en Windows 11.
 
 ### Optimización y recuperación · 15
 
