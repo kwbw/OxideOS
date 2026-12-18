@@ -4,21 +4,21 @@
 
 Aplicaciones en Rust para Windows. Inicio, Files, Photos y Monitor comparten una interfaz clara inspirada en Fluent. El paquete se ejecuta sin instalar. El [generador de medios](tools/MEDIA.md) está en fase experimental.
 
-## Progreso hacia OxideOS 1.0 · 46 %
+## Progreso hacia OxideOS 1.0 · 49 %
 
-**█████████░░░░░░░░░░░** 46 de 100 puntos
+**█████████░░░░░░░░░░░** 49 de 100 puntos
 
-La meta es una edición personalizada de Windows que se pueda construir, instalar y recuperar. Hoy hay cuatro aplicaciones compiladas y probadas en una VM de Windows. Faltan el escritorio integrado, el instalador y la validación del sistema completo.
+La meta es una edición personalizada de Windows que se pueda construir, instalar y recuperar. Hoy hay cinco aplicaciones compiladas y probadas en una VM de Windows. Faltan el escritorio integrado, el instalador y la validación del sistema completo.
 
 | Área | Puntos logrados | Máximo |
 | --- | ---: | ---: |
 | Base de Rust, Oxide UI y compilación | 8 | 10 |
-| Aplicaciones | 19 | 25 |
+| Aplicaciones | 22 | 25 |
 | Escritorio e integración | 12 | 20 |
 | Optimización y recuperación | 4 | 15 |
 | Construcción, instalación y actualizaciones | 3 | 15 |
 | Validación del sistema y lanzamiento | 0 | 15 |
-| **Total** | **46** | **100** |
+| **Total** | **49** | **100** |
 
 [Consultar los hitos, el historial y el criterio de puntuación](PROGRESO.md)
 
@@ -80,6 +80,10 @@ Explorador con confirmación de cambios. Abre una carpeta mediante el selector, 
 La exportación guarda el fotograma completo en PNG de 8 bits por canal, sin el zoom de pantalla ni los metadatos del original. Conserva los píxeles decodificados en memoria mientras se muestra la fotografía. Espera el aviso de finalización antes de cerrar Photos.
 
 Lee JPEG, PNG, BMP, WebP y GIF. Muestra un solo fotograma, aplica orientación cuando está disponible y no modifica las fotos. El visor limita cada imagen a 32 megapíxeles y 16 384 píxeles por eje. El límite de textura del equipo y la memoria del decodificador pueden reducir esas cifras.
+
+## Oxide Writer · 0.1
+
+Abre documentos DOCX con Ctrl + O o desde Files. Edita el texto por párrafos y escribe una copia nueva con Ctrl + S. Se conservan las partes del paquete no editadas y el texto cambiado adopta el estilo del primer fragmento del párrafo. No hay vista de impresión, edición de tablas ni compatibilidad completa con Word. Los campos complejos, documentos firmados, macros y enlaces externos pueden impedir la apertura. Límite de 32 MiB expandidos y 4 MiB de XML principal. Trabaja con archivos de prueba.
 
 ## Estructura
 

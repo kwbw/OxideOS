@@ -5,6 +5,7 @@ param(
  [Parameter(Mandatory)][string]$Package,
  [Parameter(Mandatory)][string]$OutputDirectory,
  [Parameter(ParameterSetName='Stage',Mandatory)][switch]$StageOnly,
+ [Parameter(ParameterSetName='Native',Mandatory)][switch]$NativeUEFI,
  [Parameter(ParameterSetName='Iso')][string]$Oscdimg
 )
 Set-StrictMode -Version Latest
@@ -43,7 +44,7 @@ foreach ($exe in $programs){
  $hash=(Get-FileHash -LiteralPath (Join-Path $bundle $exe) -Algorithm SHA256).Hash
  if ($manifest -notcontains "$hash  $exe"){ throw "Checksum mismatch: $exe" }
 }
-if (!$StageOnly){
+if (!$StageOnly -and !$NativeUEFI){
  if (!$Oscdimg) {
   $Oscdimg=Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\Assessment and Deployment Kit\Deployment Tools\amd64\Oscdimg\oscdimg.exe'
  }
@@ -68,8 +69,12 @@ foreach ($f in ($programs+$other)){
 }
 if ($StageOnly){Write-Output $tree;return}
 $iso=Join-Path $out 'OxideOS-VM.iso'
+if ($NativeUEFI){
+ & (Join-Path $PSScriptRoot 'Write-UefiMedia.ps1') -Tree $tree -Iso $iso
+}else{
 $boot="-bootdata:2#p0,e,b$(Join-Path $tree $bios)#pEF,e,b$(Join-Path $tree $efi)"
 & $Oscdimg '-m' '-o' '-u2' '-udfver102' '-lOXIDE_VM' $boot $tree $iso
 if ($LASTEXITCODE -ne 0){throw "Oscdimg failed: $LASTEXITCODE"}
+}
 Assert-OxideFile $out 'OxideOS-VM.iso'
 Get-FileHash -LiteralPath $iso -Algorithm SHA256

@@ -27,4 +27,4 @@ jobs:
           } | Set-Content portable/SHA256SUMS.txt
       - name: Verificar estructura, integridad y rechazos con Windows PowerShell
         shell: powershell
-        run: ./tools/Test-OxideMedia.ps1
+        run: ./tools/Test-OxideMedia.ps1 -NativeUEFI
