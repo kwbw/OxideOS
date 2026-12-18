@@ -71,6 +71,18 @@ struct Photos {
     error: String,
     zoom: Option<f32>,
     pan: Vec2,
+    turns: u8,
+    fullscreen: bool,
+}
+fn oriented(size: Vec2, turns: u8) -> Vec2 {
+    if turns % 2 == 1 {
+        vec2(size.y, size.x)
+    } else {
+        size
+    }
+}
+fn anchor(pan: Vec2, point: Vec2, ratio: f32) -> Vec2 {
+    point - (point - pan) * ratio
 }
 fn fit(view: Vec2, size: Vec2) -> f32 {
     (view.x / size.x).min(view.y / size.y).min(1.).max(0.0001)
@@ -82,6 +94,7 @@ impl Photos {
         }
         let path = std::path::absolute(&path).unwrap_or(path);
         self.path = path.clone();
+        self.turns = 0;
         self.pic = None;
         self.error.clear();
         self.zoom = None;
@@ -140,6 +153,19 @@ impl eframe::App for Photos {
 impl Photos {
     fn draw(&mut self, ctx: &Context) {
         self.poll(ctx);
+        let toggle = ctx
+            .input(|i| i.key_pressed(Key::F11) || (self.fullscreen && i.key_pressed(Key::Escape)));
+        if toggle {
+            self.fullscreen = !self.fullscreen;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(self.fullscreen));
+        }
+        if ctx.input(|i| i.key_pressed(Key::F5))
+            && !self.path.as_os_str().is_empty()
+            && self.pending.is_none()
+        {
+            self.files.clear();
+            self.open(ctx, self.path.clone());
+        }
         let idle = self.pending.is_none();
         let mut pick = idle && ctx.input(|i| i.modifiers.ctrl && i.key_pressed(Key::O));
         if let Some(path) = ctx.input(|i| i.raw.dropped_files.iter().find_map(|f| f.path.clone())) {
@@ -159,6 +185,18 @@ impl Photos {
                     photo_mark(ui, r.center(), 26.);
                     ui.label(RichText::new("Oxide Photos").strong().size(17.));
                     ui.separator();
+                    if ui
+                        .button(if self.fullscreen {
+                            "Salir"
+                        } else {
+                            "Pantalla completa"
+                        })
+                        .on_hover_text("F11")
+                        .clicked()
+                    {
+                        self.fullscreen = !self.fullscreen;
+                        ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(self.fullscreen));
+                    }
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         ui.add_enabled_ui(idle, |ui| {
                             pick |= primary(ui, "Abrir imagen")
@@ -178,7 +216,8 @@ impl Photos {
                 });
             });
         let mut factor = 1.0;
-        let mut reset = false;
+        let mut reset = ctx.input(|i| i.key_pressed(Key::Num0));
+        let mut rotate = ctx.input(|i| i.key_pressed(Key::R));
         if let Some(pic) = &self.pic {
             let size = pic.size_vec2();
             let mut step = 0;
@@ -211,7 +250,14 @@ impl Photos {
                         if action(ui, "+", "Acercar", true).clicked() {
                             factor = 1.25
                         }
-                        reset = ui.button("Ajustar").clicked();
+                        reset |= ui.button("Ajustar").clicked();
+                        rotate |= ui
+                            .button("Girar")
+                            .on_hover_text("R · Girar vista 90°")
+                            .clicked();
+                        if ui.available_width() < 130. {
+                            return;
+                        }
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             ui.label(
                                 RichText::new(format!("{} × {} px", size.x, size.y)).color(MUTED),
@@ -219,6 +265,11 @@ impl Photos {
                         });
                     });
                 });
+            if rotate {
+                self.turns = (self.turns + 1) % 4;
+                self.pan = Vec2::ZERO;
+                self.zoom = None;
+            }
             if step != 0 {
                 self.step(ctx, step)
             }
@@ -229,15 +280,18 @@ impl Photos {
                 let view = ui.max_rect();
                 if let Some(pic) = &self.pic {
                     let resp = ui.allocate_rect(view, egui::Sense::click_and_drag());
-                    let size = pic.size_vec2();
+                    let size = oriented(pic.size_vec2(), self.turns);
                     if resp.hovered() {
                         factor *=
                             ui.input(|i| (i.raw_scroll_delta.y * 0.003).exp() * i.zoom_delta())
                     }
                     let base = fit(view.size(), size);
                     if factor != 1. {
-                        self.zoom =
-                            Some((self.zoom.unwrap_or(base) * factor).clamp(base.min(0.1), 16.))
+                        let old = self.zoom.unwrap_or(base);
+                        let new = (old * factor).clamp(base.min(0.1), 16.);
+                        let point = resp.hover_pos().unwrap_or(view.center()) - view.center();
+                        self.pan = anchor(self.pan, point, new / old);
+                        self.zoom = Some(new);
                     }
                     if reset || resp.double_clicked() {
                         self.zoom = None;
@@ -246,8 +300,20 @@ impl Photos {
                     let scaled = size * self.zoom.unwrap_or(base);
                     let limit = ((scaled - view.size()) * 0.5).max(Vec2::ZERO);
                     self.pan = (self.pan + resp.drag_delta()).clamp(-limit, limit);
-                    let dest = egui::Rect::from_center_size(view.center() + self.pan, scaled);
-                    egui::Image::new(pic).corner_radius(10).paint_at(ui, dest);
+                    let dest = egui::Rect::from_center_size(
+                        view.center() + self.pan,
+                        pic.size_vec2() * self.zoom.unwrap_or(base),
+                    );
+                    let image = egui::Image::new(pic);
+                    let image = if self.turns == 0 {
+                        image.corner_radius(10)
+                    } else {
+                        image.rotate(
+                            self.turns as f32 * std::f32::consts::FRAC_PI_2,
+                            Vec2::splat(0.5),
+                        )
+                    };
+                    image.paint_at(ui, dest);
                 } else {
                     let card = egui::Rect::from_center_size(view.center(), vec2(440., 254.));
                     ui.painter().rect_filled(card, 20, Color32::WHITE);
@@ -322,6 +388,15 @@ fn main() -> eframe::Result {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn rotation_and_zoom() {
+        let size = vec2(800., 600.);
+        assert_eq!(oriented(size, 1), vec2(600., 800.));
+        assert_eq!(oriented(size, 2), size);
+        let point = vec2(20., 30.);
+        let pan = vec2(6., 4.);
+        assert_eq!(anchor(anchor(pan, point, 2.), point, 0.5), pan);
+    }
     #[test]
     fn extensions() {
         assert!(supported(Path::new("Foto.JpEg")));
