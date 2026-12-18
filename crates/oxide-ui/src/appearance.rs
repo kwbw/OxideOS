@@ -8,16 +8,21 @@ use std::{
 pub struct Preferences {
     pub dark: bool,
     pub zoom: u16,
+    pub eco: bool,
 }
 impl Default for Preferences {
     fn default() -> Self {
         Self {
             dark: false,
             zoom: 100,
+            eco: false,
         }
     }
 }
 impl Preferences {
+    pub fn refresh(self) -> std::time::Duration {
+        std::time::Duration::from_secs(if self.eco { 4 } else { 1 })
+    }
     fn parse(raw: &str) -> Option<Self> {
         let (mode, z) = raw.trim().split_once(' ')?;
         let dark = match mode {
@@ -25,10 +30,16 @@ impl Preferences {
             "dark" => true,
             _ => return None,
         };
+        let (z, eco) = match z.split_once(' ') {
+            Some((z, "eco")) => (z, true),
+            Some((z, "normal")) => (z, false),
+            None => (z, false),
+            _ => return None,
+        };
         let zoom = z.parse().ok()?;
         [90, 100, 110, 125]
             .contains(&zoom)
-            .then_some(Self { dark, zoom })
+            .then_some(Self { dark, zoom, eco })
     }
     fn path() -> io::Result<PathBuf> {
         std::env::var_os("LOCALAPPDATA")
@@ -55,9 +66,10 @@ impl Preferences {
         let result = (|| {
             writeln!(
                 f,
-                "{} {}",
+                "{} {} {}",
                 if self.dark { "dark" } else { "light" },
-                self.zoom
+                self.zoom,
+                if self.eco { "eco" } else { "normal" }
             )?;
             f.sync_all()?;
             drop(f);
@@ -132,13 +144,22 @@ mod tests {
         let root = std::env::temp_dir().join(format!("oxide-pref-{}", std::process::id()));
         let path = root.join("settings.txt");
         for dark in [true, false] {
-            let value = Preferences { dark, zoom: 125 };
+            let value = Preferences {
+                dark,
+                zoom: 125,
+                eco: dark,
+            };
             value.write(&path).unwrap();
             assert_eq!(
                 Preferences::parse(&std::fs::read_to_string(&path).unwrap()),
                 Some(value)
             );
         }
+        assert_eq!(
+            Preferences::parse("light 100"),
+            Some(Preferences::default())
+        );
+        assert!(Preferences::parse("dark 100 turbo").is_none());
         assert!(Preferences::parse("dark 999").is_none());
         assert!(Preferences::parse("blue 100").is_none());
         std::fs::remove_file(path).unwrap();

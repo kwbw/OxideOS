@@ -263,7 +263,7 @@ impl Start {
             let mut cancel = false;
             let dialog = egui::Modal::new("preferences".into()).show(ctx, |ui| {
                 ui.set_width(358.);
-                ui.heading("Apariencia de OxideOS");
+                ui.heading("Ajustes de OxideOS");
                 ui.label("Tema");
                 ui.horizontal(|ui| {
                     ui.selectable_value(&mut pref.dark, false, "Claro");
@@ -274,6 +274,12 @@ impl Start {
                     for n in [90, 100, 110, 125] {
                         ui.selectable_value(&mut pref.zoom, n, format!("{n} %"));
                     }
+                });
+                ui.add_space(8.);
+                ui.label("Actualización de Monitor y de la barra");
+                ui.horizontal(|ui| {
+                    ui.selectable_value(&mut pref.eco, false, "Normal · 1 s");
+                    ui.selectable_value(&mut pref.eco, true, "Ahorro · 4 s");
                 });
                 ui.label("El cambio se aplica a Inicio y a las aplicaciones que abras después.");
                 ui.horizontal(|ui| {

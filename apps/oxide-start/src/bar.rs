@@ -184,6 +184,7 @@ struct Bar {
     tray: Tray,
     windows: Vec<Task>,
     last: Option<Instant>,
+    refresh: Duration,
     expanded: bool,
     positioned: bool,
     notice: String,
@@ -244,14 +245,11 @@ impl eframe::App for Bar {
             self.dock(ctx);
             self.positioned = true;
         }
-        if self
-            .last
-            .is_none_or(|t| t.elapsed() >= Duration::from_secs(1))
-        {
+        if self.last.is_none_or(|t| t.elapsed() >= self.refresh) {
             self.windows = tasks();
             self.last = Some(Instant::now());
         }
-        ctx.request_repaint_after(Duration::from_secs(1));
+        ctx.request_repaint_after(self.refresh);
         if self.expanded && ctx.input(|i| i.key_pressed(egui::Key::Escape)) {
             self.change(ctx, self.tab)
         }
@@ -326,6 +324,7 @@ pub fn run(root: PathBuf) -> eframe::Result {
                 tray,
                 windows: vec![],
                 last: None,
+                refresh: Preferences::load().refresh(),
                 expanded: false,
                 positioned: false,
                 notice: status.clone(),

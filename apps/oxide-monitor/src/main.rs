@@ -145,6 +145,7 @@ struct Monitor {
     sort: usize,
     error: String,
     paused: bool,
+    interval: Duration,
 }
 impl Monitor {
     fn accept(&mut self, s: io::Result<Report>) {
@@ -175,7 +176,16 @@ impl Monitor {
                     {
                         self.paused = !self.paused
                     }
-                    ui.label(RichText::new("Actualización cada segundo").color(palette(ctx).muted));
+                    ui.label(
+                        RichText::new(if self.paused {
+                            "En pausa"
+                        } else if self.interval.as_secs() == 4 {
+                            "Ahorro · cada 4 s"
+                        } else {
+                            "Normal · cada 1 s"
+                        })
+                        .color(palette(ctx).muted),
+                    );
                 });
             });
         egui::CentralPanel::default()
@@ -319,7 +329,34 @@ impl Monitor {
             });
     }
 }
+fn collect(
+    interval: Duration,
+    commands: mpsc::Receiver<bool>,
+    mut deliver: impl FnMut(io::Result<Report>) -> bool,
+) {
+    let mut sampler = Sampler::default();
+    loop {
+        if !deliver(sampler.sample()) {
+            break;
+        }
+        match commands.recv_timeout(interval) {
+            Ok(true) => {
+                loop {
+                    match commands.recv() {
+                        Ok(false) => break,
+                        Ok(true) => continue,
+                        Err(_) => return,
+                    }
+                }
+                sampler = Sampler::default();
+            }
+            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+            _ => {}
+        }
+    }
+}
 struct Window {
+    commands: mpsc::Sender<bool>,
     view: Monitor,
     rx: mpsc::Receiver<io::Result<Report>>,
 }
@@ -330,7 +367,11 @@ impl eframe::App for Window {
                 self.view.accept(data)
             }
         }
+        let previous = self.view.paused;
         self.view.draw(ctx);
+        if self.view.paused != previous {
+            let _ = self.commands.send(self.view.paused);
+        }
         vm_frame(ctx, "monitor", self.view.history.len() >= 2);
     }
 }
@@ -347,15 +388,23 @@ fn main() -> eframe::Result {
             fluent(&cc.egui_ctx);
             let ctx = cc.egui_ctx.clone();
             let (tx, rx) = mpsc::sync_channel(1);
+            let interval = Preferences::load().refresh();
+            let (commands, receive) = mpsc::channel();
             std::thread::spawn(move || {
-                let mut sampler = Sampler::default();
-                while tx.send(sampler.sample()).is_ok() {
+                collect(interval, receive, |report| {
+                    if tx.send(report).is_err() {
+                        return false;
+                    }
                     ctx.request_repaint();
-                    std::thread::sleep(Duration::from_secs(1));
-                }
+                    true
+                })
             });
             Ok(Box::new(Window {
-                view: Monitor::default(),
+                commands,
+                view: Monitor {
+                    interval,
+                    ..Default::default()
+                },
                 rx,
             }))
         }),
@@ -384,6 +433,46 @@ mod tests {
         fluent(&ctx);
         let ui = ctx.run(Default::default(), |ctx| m.draw(ctx));
         assert!(!ui.shapes.is_empty());
+    }
+    #[test]
+    fn profile_measurement() {
+        let workers = [false, true].map(|eco| {
+            std::thread::spawn(move || {
+                let pref = Preferences {
+                    eco,
+                    ..Default::default()
+                };
+                let (_tx, rx) = mpsc::channel();
+                let start = std::time::Instant::now();
+                let mut times = vec![];
+                collect(pref.refresh(), rx, |sample| {
+                    assert!(sample.is_ok());
+                    times.push(start.elapsed().as_millis());
+                    start.elapsed() < Duration::from_millis(7500)
+                });
+                println!("PROFILE eco={eco} sample_ms={times:?}");
+                times.into_iter().filter(|t| *t < 7500).count()
+            })
+        });
+        let [normal, eco] = workers.map(|w| w.join().unwrap());
+        assert!(normal > eco && eco >= 2);
+    }
+    #[test]
+    fn pause_and_resume() {
+        let (tx, rx) = mpsc::channel();
+        let (output, input) = mpsc::channel();
+        let worker = std::thread::spawn(move || {
+            collect(Duration::from_millis(100), rx, |report| {
+                output.send(report.unwrap().load).is_ok()
+            })
+        });
+        assert_eq!(input.recv().unwrap(), None);
+        tx.send(true).unwrap();
+        assert!(input.recv_timeout(Duration::from_millis(350)).is_err());
+        tx.send(false).unwrap();
+        assert_eq!(input.recv_timeout(Duration::from_secs(5)).unwrap(), None);
+        drop(tx);
+        worker.join().unwrap();
     }
     #[test]
     fn percentages() {
