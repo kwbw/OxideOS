@@ -1,4 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod ops;
 mod tabs;
 mod thumbs;
 use egui::{Color32, Context, Key, RichText, vec2};
@@ -119,6 +120,7 @@ struct Files {
     reset_scroll: bool,
     id: u64,
     previews: thumbs::Cache,
+    draft: Option<ops::Request>,
 }
 impl Files {
     fn go(&mut self, ctx: &Context, path: PathBuf, visit: Visit) {
@@ -351,6 +353,13 @@ impl Files {
                         self.reverse = !self.reverse;
                         self.reset_scroll = true;
                         ctx.request_repaint()
+                    }
+                    if !busy && !self.hist.here.as_os_str().is_empty() {
+                        self.draft = ops::toolbar(
+                            ui,
+                            &self.hist.here,
+                            self.selected.map(|i| self.items[i].path.as_path()),
+                        );
                     }
                     if ui.selectable_label(!self.details, "Iconos").clicked() {
                         self.details = false

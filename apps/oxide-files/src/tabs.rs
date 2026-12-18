@@ -3,6 +3,7 @@ pub(super) struct Browser {
     tabs: Vec<Files>,
     active: usize,
     serial: u64,
+    ops: ops::Manager,
 }
 impl Browser {
     pub fn new(first: Files) -> Self {
@@ -10,6 +11,7 @@ impl Browser {
             tabs: vec![first],
             active: 0,
             serial: 0,
+            ops: ops::Manager::default(),
         }
     }
     fn add(&mut self, ctx: &Context) {
@@ -94,6 +96,10 @@ impl Browser {
                     });
                 });
             });
+        if self.ops.active() {
+            add = false;
+            close = None;
+        }
         if let Some(i) = close {
             self.close(i)
         }
@@ -101,7 +107,28 @@ impl Browser {
             self.add(ctx);
             ctx.request_repaint()
         }
-        self.tabs[self.active].draw(ctx)
+        if !self.ops.message.is_empty() {
+            egui::TopBottomPanel::bottom("op-result").show(ctx, |ui| {
+                ui.horizontal(|ui| {
+                    if ui.button("Cerrar").clicked() {
+                        self.ops.message.clear()
+                    }
+                    ui.label(&self.ops.message);
+                });
+            });
+        }
+        self.tabs[self.active].draw(ctx);
+        if let Some(req) = self.tabs[self.active].draft.take() {
+            self.ops.draft = Some(req);
+        }
+        if self.ops.show(ctx) {
+            for tab in &mut self.tabs {
+                if !tab.hist.here.as_os_str().is_empty() {
+                    tab.go(ctx, tab.hist.here.clone(), Visit::Refresh);
+                }
+            }
+            ctx.request_repaint();
+        }
     }
 }
 impl eframe::App for Browser {
